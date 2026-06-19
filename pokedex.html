@@ -1,0 +1,887 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Pokédex</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 36 36'><circle cx='18' cy='18' r='17' fill='%231a1a2e' stroke='%23e63946' stroke-width='2'/><path d='M1 18h34' stroke='%23e63946' stroke-width='2'/><circle cx='18' cy='18' r='5' fill='%23e63946' stroke='%231a1a2e' stroke-width='2'/><path d='M1 18A17 17 0 0 1 35 18' fill='%23e63946' opacity='0.3'/></svg>"/>
+  <link rel="preconnect" href="https://fonts.googleapis.com"/>
+  <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Inter:wght@400;500;600&display=swap" rel="stylesheet"/>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg: #0f0f1a;
+      --bg-card: #1a1a2e;
+      --bg-secondary: #16213e;
+      --bg-hover: #1e1e38;
+      --text-primary: #f1faee;
+      --text-secondary: #8b8fa8;
+      --border: rgba(255,255,255,0.08);
+      --border-hover: rgba(255,255,255,0.16);
+      --red: #e63946;
+      --red-hover: #c1121f;
+      --yellow: #ffd166;
+      --sidebar-w: 210px;
+      --radius-md: 8px;
+      --radius-lg: 12px;
+      --radius-xl: 18px;
+    }
+
+    body {
+      background: var(--bg);
+      color: var(--text-primary);
+      font-family: 'Inter', sans-serif;
+      min-height: 100vh;
+      display: flex;
+      overflow-x: hidden;
+    }
+
+    /* ── Sidebar ──────────────────────────────── */
+    #sidebar {
+      width: var(--sidebar-w);
+      min-height: 100vh;
+      background: var(--bg-card);
+      border-right: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      flex-shrink: 0;
+      transition: width .25s ease, opacity .2s;
+      overflow: hidden;
+      position: relative;
+      z-index: 10;
+    }
+
+    #sidebar.collapsed { width: 0; border-right: none; }
+
+    .sidebar-inner {
+      width: var(--sidebar-w);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      overflow-y: auto;
+      overflow-x: hidden;
+    }
+
+    .sidebar-header {
+      padding: 20px 16px 12px;
+      border-bottom: 1px solid var(--border);
+      flex-shrink: 0;
+    }
+
+    .sidebar-logo {
+      font-family: 'Orbitron', monospace;
+      font-size: 16px;
+      font-weight: 900;
+      color: var(--red);
+      letter-spacing: 1px;
+      white-space: nowrap;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .sidebar-logo span { color: var(--text-primary); }
+
+    .sb-section { flex-shrink: 0; }
+
+    .sb-title {
+      font-size: 9px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 1.5px;
+      color: var(--text-secondary);
+      padding: 14px 16px 6px;
+      white-space: nowrap;
+    }
+
+    .filter-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 7px 16px;
+      cursor: pointer;
+      transition: background .1s;
+      user-select: none;
+      position: relative;
+      white-space: nowrap;
+    }
+
+    .filter-item:hover { background: var(--bg-hover); }
+    .filter-item.active { background: var(--bg-secondary); }
+    .filter-item.active .fi-label { font-weight: 600; color: var(--text-primary); }
+
+    .active-bar {
+      position: absolute;
+      left: 0; top: 0; bottom: 0;
+      width: 3px;
+      background: var(--red);
+      display: none;
+    }
+
+    .filter-item.active .active-bar { display: block; }
+
+    .fi-left { display: flex; align-items: center; gap: 8px; }
+
+    .fi-dot {
+      width: 8px; height: 8px;
+      border-radius: 50%;
+      flex-shrink: 0;
+    }
+
+    .fi-label { font-size: 12px; color: var(--text-secondary); }
+    .fi-count { font-size: 11px; color: var(--text-secondary); font-variant-numeric: tabular-nums; }
+
+    .sb-divider { height: 1px; background: var(--border); margin: 4px 0; }
+
+    /* ── Toggle button ────────────────────────── */
+    #toggle-btn {
+      position: fixed;
+      top: 18px;
+      left: 16px;
+      z-index: 50;
+      background: var(--bg-card);
+      border: 1px solid var(--border-hover);
+      border-radius: var(--radius-md);
+      width: 36px; height: 36px;
+      display: flex; align-items: center; justify-content: center;
+      cursor: pointer;
+      color: var(--text-primary);
+      font-size: 18px;
+      transition: left .25s ease, background .15s;
+    }
+
+    #toggle-btn:hover { background: var(--bg-hover); }
+    body.sidebar-open #toggle-btn { left: calc(var(--sidebar-w) + 12px); }
+
+    /* ── Main ─────────────────────────────────── */
+    #main {
+      flex: 1;
+      min-width: 0;
+      padding: 1.5rem 1.5rem 2rem;
+      transition: padding-left .25s;
+    }
+
+    .top-bar {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 16px;
+      padding-left: 44px;
+    }
+
+    .poke-logo {
+      font-family: 'Orbitron', monospace;
+      font-size: 22px;
+      font-weight: 900;
+      color: var(--red);
+      letter-spacing: 2px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .poke-logo span { color: var(--text-primary); }
+
+    .fav-toggle-btn {
+      margin-left: auto;
+      background: none;
+      border: 1px solid var(--border-hover);
+      border-radius: var(--radius-lg);
+      padding: 7px 14px;
+      color: var(--text-secondary);
+      cursor: pointer;
+      font-size: 12px;
+      font-family: 'Inter', sans-serif;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      transition: background .15s, color .15s;
+      white-space: nowrap;
+    }
+
+    .fav-toggle-btn:hover, .fav-toggle-btn.active {
+      background: rgba(255,209,102,.1);
+      color: var(--yellow);
+      border-color: rgba(255,209,102,.3);
+    }
+
+    .search-bar {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+
+    .search-bar input {
+      flex: 1;
+      padding: 9px 14px;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      background: var(--bg-card);
+      color: var(--text-primary);
+      font-size: 14px;
+      outline: none;
+      font-family: 'Inter', sans-serif;
+      transition: border-color .2s, box-shadow .2s;
+    }
+
+    .search-bar input::placeholder { color: var(--text-secondary); }
+    .search-bar input:focus { border-color: var(--red); box-shadow: 0 0 0 3px rgba(230,57,70,.12); }
+
+    .search-bar button {
+      background: var(--red);
+      color: #fff;
+      border: none;
+      border-radius: var(--radius-lg);
+      padding: 9px 18px;
+      cursor: pointer;
+      font-size: 14px;
+      font-family: 'Inter', sans-serif;
+      font-weight: 600;
+      transition: background .15s;
+    }
+
+    .search-bar button:hover { background: var(--red-hover); }
+
+    .results-info { font-size: 12px; color: var(--text-secondary); margin-bottom: 12px; }
+
+    /* ── Grid ─────────────────────────────────── */
+    .poke-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+      gap: 12px;
+    }
+
+    .poke-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: .85rem;
+      cursor: pointer;
+      transition: border-color .15s, transform .12s;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .poke-card:hover { border-color: var(--border-hover); transform: translateY(-2px); }
+
+    .poke-num {
+      font-family: 'Orbitron', monospace;
+      font-size: 10px;
+      color: var(--text-secondary);
+      margin-bottom: 4px;
+    }
+
+    .poke-img {
+      width: 86px; height: 86px;
+      margin: 0 auto 8px;
+      display: block;
+      image-rendering: pixelated;
+    }
+
+    .poke-name {
+      font-size: 12px;
+      font-weight: 600;
+      text-align: center;
+      color: var(--text-primary);
+      text-transform: capitalize;
+      margin-bottom: 7px;
+    }
+
+    .type-badges { display: flex; gap: 4px; justify-content: center; flex-wrap: wrap; }
+
+    .type-badge {
+      padding: 2px 7px;
+      border-radius: 20px;
+      font-size: 9px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: .5px;
+    }
+
+    /* Botão favorito no card */
+    .fav-btn {
+      position: absolute;
+      top: 7px; right: 7px;
+      background: none;
+      border: none;
+      cursor: pointer;
+      font-size: 15px;
+      line-height: 1;
+      opacity: 0;
+      transition: opacity .15s, transform .15s;
+      padding: 2px;
+    }
+
+    .poke-card:hover .fav-btn { opacity: 1; }
+    .fav-btn.faved { opacity: 1; }
+    .fav-btn:hover { transform: scale(1.2); }
+
+    /* ── Modal ────────────────────────────────── */
+    .modal-overlay {
+      display: none;
+      position: fixed; inset: 0;
+      background: rgba(0,0,0,.65);
+      z-index: 100;
+      align-items: center; justify-content: center;
+      padding: 1rem;
+      backdrop-filter: blur(4px);
+    }
+
+    .modal-overlay.open { display: flex; }
+
+    .modal {
+      background: var(--bg-card);
+      border-radius: var(--radius-xl);
+      border: 1px solid var(--border-hover);
+      width: 100%; max-width: 370px;
+      overflow: hidden;
+    }
+
+    .modal-header {
+      padding: 1rem 1rem 0;
+      display: flex; justify-content: space-between; align-items: center;
+    }
+
+    .modal-header-left { display: flex; align-items: center; gap: 10px; }
+    .modal-num { font-family: 'Orbitron', monospace; font-size: 11px; color: var(--text-secondary); }
+
+    .modal-fav-btn {
+      background: none; border: none; cursor: pointer;
+      font-size: 20px; line-height: 1; transition: transform .15s;
+    }
+
+    .modal-fav-btn:hover { transform: scale(1.2); }
+
+    .modal-close {
+      background: rgba(255,255,255,0.08); border: none; cursor: pointer;
+      color: var(--text-secondary); font-size: 15px;
+      width: 28px; height: 28px; border-radius: 50%;
+      display: flex; align-items: center; justify-content: center;
+      transition: background .15s;
+    }
+
+    .modal-close:hover { background: rgba(255,255,255,0.15); color: var(--text-primary); }
+
+    .modal-img { width: 145px; height: 145px; display: block; margin: .5rem auto; image-rendering: pixelated; }
+
+    .modal-name {
+      font-family: 'Orbitron', monospace; font-size: 17px; font-weight: 700;
+      text-align: center; text-transform: capitalize; color: var(--text-primary); margin-bottom: 4px;
+    }
+
+    .modal-types { display: flex; gap: 6px; justify-content: center; margin-bottom: 1rem; }
+    .modal-body { padding: 0 1rem 1rem; }
+
+    .ms {
+      font-size: 10px; font-weight: 700; text-transform: uppercase;
+      letter-spacing: 1.2px; color: var(--text-secondary); margin: 10px 0 6px;
+    }
+
+    .info-row { display: flex; gap: 8px; margin-bottom: 4px; }
+
+    .info-box {
+      flex: 1; background: var(--bg-secondary); border-radius: var(--radius-md);
+      padding: 7px 10px; text-align: center;
+    }
+
+    .info-label { font-size: 10px; color: var(--text-secondary); margin-bottom: 2px; }
+    .info-val { font-size: 13px; font-weight: 600; color: var(--text-primary); }
+
+    .stat-row { display: flex; align-items: center; gap: 7px; margin-bottom: 6px; }
+
+    .stat-name { font-size: 10px; color: var(--text-secondary); width: 80px; flex-shrink: 0; text-transform: capitalize; }
+    .stat-val { font-family: 'Orbitron', monospace; font-size: 10px; font-weight: 700; width: 24px; flex-shrink: 0; text-align: right; color: var(--text-primary); }
+    .stat-bar { flex: 1; height: 5px; background: rgba(255,255,255,0.08); border-radius: 3px; overflow: hidden; }
+    .stat-fill { height: 100%; border-radius: 3px; transition: width .45s ease; }
+
+    .abt {
+      background: var(--bg-secondary); border-radius: 20px; padding: 3px 11px;
+      font-size: 11px; color: var(--text-secondary); display: inline-block;
+      margin: 0 4px 5px 0; text-transform: capitalize;
+    }
+
+    /* ── Misc ─────────────────────────────────── */
+    #spinner { text-align: center; padding: 3rem; color: var(--text-secondary); font-size: 13px; }
+
+    .no-results { text-align: center; color: var(--text-secondary); padding: 3rem; font-size: 13px; }
+
+    .load-more {
+      display: block; margin: 1.25rem auto 0;
+      background: transparent; border: 1px solid var(--border-hover);
+      border-radius: var(--radius-lg); padding: 9px 30px;
+      color: var(--text-primary); cursor: pointer; font-size: 13px;
+      font-family: 'Inter', sans-serif; font-weight: 500; transition: background .15s;
+    }
+
+    .load-more:hover { background: rgba(255,255,255,0.05); }
+
+    .empty-favs {
+      text-align: center; color: var(--text-secondary); padding: 2rem;
+      font-size: 13px; line-height: 1.7;
+    }
+
+    /* Fav badge no card */
+    .fav-badge {
+      position: absolute; top: 6px; left: 6px;
+      font-size: 13px; line-height: 1;
+    }
+  </style>
+</head>
+<body class="sidebar-open">
+
+<!-- Botão toggle -->
+<button id="toggle-btn" onclick="toggleSidebar()" aria-label="Abrir/fechar menu">☰</button>
+
+<!-- Sidebar retrátil -->
+<aside id="sidebar">
+  <div class="sidebar-inner">
+    <div class="sidebar-header">
+      <div class="sidebar-logo">
+        <svg width="22" height="22" viewBox="0 0 36 36" fill="none">
+          <circle cx="18" cy="18" r="17" stroke="#e63946" stroke-width="2"/>
+          <path d="M1 18h34" stroke="#e63946" stroke-width="2"/>
+          <circle cx="18" cy="18" r="5" fill="#e63946" stroke="#1a1a2e" stroke-width="2"/>
+          <path d="M1 18A17 17 0 0 1 35 18" fill="#e63946" opacity="0.25"/>
+        </svg>
+        Poké<span>dex</span>
+      </div>
+    </div>
+
+    <div class="sb-section">
+      <div class="sb-title">Geração</div>
+      <div id="gen-list"></div>
+    </div>
+
+    <div class="sb-divider"></div>
+
+    <div class="sb-section">
+      <div class="sb-title">Tipo</div>
+      <div id="type-list"></div>
+    </div>
+  </div>
+</aside>
+
+<!-- Conteúdo principal -->
+<div id="main">
+  <div class="top-bar">
+    <div class="poke-logo">Poké<span>dex</span></div>
+    <button class="fav-toggle-btn" id="fav-view-btn" onclick="toggleFavView()">
+      ☆ Ver favoritos
+    </button>
+  </div>
+
+  <div class="search-bar">
+    <input id="search-input" type="text" placeholder="Buscar por nome ou número..."/>
+    <button onclick="doSearch()">🔍 Buscar</button>
+  </div>
+
+  <div class="results-info" id="results-info"></div>
+  <div class="poke-grid" id="poke-grid"></div>
+  <div id="spinner">Carregando Pokémons...</div>
+  <div id="no-results" class="no-results" style="display:none">Nenhum Pokémon encontrado.</div>
+  <button class="load-more" id="load-more" style="display:none" onclick="loadMore()">Carregar mais</button>
+</div>
+
+<!-- Modal -->
+<div class="modal-overlay" id="modal-overlay" onclick="closeModal(event)">
+  <div class="modal">
+    <div class="modal-header">
+      <div class="modal-header-left">
+        <span class="modal-num" id="m-num"></span>
+        <button class="modal-fav-btn" id="m-fav-btn" onclick="toggleFavFromModal()" aria-label="Favoritar"></button>
+      </div>
+      <button class="modal-close" onclick="closeModal(null)" aria-label="Fechar">✕</button>
+    </div>
+    <img class="modal-img" id="m-img" src="" alt=""/>
+    <div class="modal-name" id="m-name"></div>
+    <div class="modal-types" id="m-types"></div>
+    <div class="modal-body">
+      <div class="info-row">
+        <div class="info-box"><div class="info-label">Altura</div><div class="info-val" id="m-height">-</div></div>
+        <div class="info-box"><div class="info-label">Peso</div><div class="info-val" id="m-weight">-</div></div>
+        <div class="info-box"><div class="info-label">Exp base</div><div class="info-val" id="m-exp">-</div></div>
+      </div>
+      <div class="ms">Habilidades</div>
+      <div id="m-abilities"></div>
+      <div class="ms">Stats</div>
+      <div id="m-stats"></div>
+    </div>
+  </div>
+</div>
+
+<script>
+  const TYPE_COLORS = {
+    normal:{bg:"#A8A878",text:"#fff"}, fire:{bg:"#F08030",text:"#fff"},
+    water:{bg:"#6890F0",text:"#fff"}, electric:{bg:"#F8D030",text:"#444"},
+    grass:{bg:"#78C850",text:"#fff"}, ice:{bg:"#98D8D8",text:"#444"},
+    fighting:{bg:"#C03028",text:"#fff"}, poison:{bg:"#A040A0",text:"#fff"},
+    ground:{bg:"#E0C068",text:"#444"}, flying:{bg:"#A890F0",text:"#fff"},
+    psychic:{bg:"#F85888",text:"#fff"}, bug:{bg:"#A8B820",text:"#fff"},
+    rock:{bg:"#B8A038",text:"#fff"}, ghost:{bg:"#705898",text:"#fff"},
+    dragon:{bg:"#7038F8",text:"#fff"}, dark:{bg:"#705848",text:"#fff"},
+    steel:{bg:"#B8B8D0",text:"#444"}, fairy:{bg:"#EE99AC",text:"#444"},
+  };
+
+  const STAT_COLORS = {
+    hp:"#f87171", attack:"#fb923c", "special-attack":"#a78bfa",
+    defense:"#60a5fa", "special-defense":"#34d399", speed:"#fbbf24",
+  };
+
+  const GENS = [
+    {label:"Gen I — Kanto",   range:[1,151]},
+    {label:"Gen II — Johto",  range:[152,251]},
+    {label:"Gen III — Hoenn", range:[252,386]},
+    {label:"Gen IV — Sinnoh", range:[387,493]},
+    {label:"Gen V — Unova",   range:[494,649]},
+    {label:"Gen VI — Kalos",  range:[650,721]},
+    {label:"Gen VII — Alola", range:[722,809]},
+    {label:"Gen VIII — Galar",range:[810,905]},
+    {label:"Gen IX — Paldea", range:[906,1025]},
+  ];
+
+  const TYPES = [
+    "normal","fire","water","electric","grass","ice","fighting","poison",
+    "ground","flying","psychic","bug","rock","ghost","dragon","dark","steel","fairy"
+  ];
+
+  let allPokemon=[], filtered=[], cache={};
+  let page=0, activeGen=null, activeType=null, searchVal="";
+  let showFavs=false, currentModalPoke=null;
+  const PER=20;
+
+  const favorites = new Set(JSON.parse(localStorage.getItem("poke-favs")||"[]"));
+
+  function saveFavs() {
+    localStorage.setItem("poke-favs", JSON.stringify([...favorites]));
+  }
+
+  function ts(t) {
+    const c = TYPE_COLORS[t]||{bg:"#888",text:"#fff"};
+    return `background:${c.bg};color:${c.text};`;
+  }
+
+  /* ── Sidebar toggle ────────────────────────── */
+  function toggleSidebar() {
+    const sb = document.getElementById("sidebar");
+    sb.classList.toggle("collapsed");
+    document.body.classList.toggle("sidebar-open");
+  }
+
+  /* ── Sidebar build ─────────────────────────── */
+  function buildSidebar() {
+    const gl = document.getElementById("gen-list");
+    const allG = makeItem("Todas", null, "gc-all");
+    allG.classList.add("active");
+    allG.onclick = () => setGen(null, allG);
+    gl.appendChild(allG);
+    GENS.forEach((g,i) => {
+      const el = makeItem(g.label, null, `gc-${i}`);
+      el.onclick = () => setGen(g, el);
+      gl.appendChild(el);
+    });
+
+    const tl = document.getElementById("type-list");
+    const allT = makeItem("Todos", "#888", "tc-all");
+    allT.classList.add("active");
+    allT.onclick = () => setType(null, allT);
+    tl.appendChild(allT);
+    TYPES.forEach(t => {
+      const c = TYPE_COLORS[t]||{bg:"#888"};
+      const el = makeItem(t.charAt(0).toUpperCase()+t.slice(1), c.bg, `tc-${t}`);
+      el.onclick = () => setType(t, el);
+      tl.appendChild(el);
+    });
+  }
+
+  function makeItem(label, dotColor, countId) {
+    const el = document.createElement("div");
+    el.className = "filter-item";
+    const dot = dotColor ? `<span class="fi-dot" style="background:${dotColor}"></span>` : "";
+    el.innerHTML = `<div class="active-bar"></div>
+      <div class="fi-left">${dot}<span class="fi-label">${label}</span></div>
+      <span class="fi-count" id="${countId}">—</span>`;
+    return el;
+  }
+
+  function updateCounts() {
+    const base = activeGen
+      ? allPokemon.filter(p => p.id>=activeGen.range[0] && p.id<=activeGen.range[1])
+      : allPokemon;
+    const el_all = document.getElementById("gc-all");
+    if (el_all) el_all.textContent = allPokemon.length;
+    GENS.forEach((g,i) => {
+      const el = document.getElementById(`gc-${i}`);
+      if (el) el.textContent = allPokemon.filter(p=>p.id>=g.range[0]&&p.id<=g.range[1]).length;
+    });
+    const el_tall = document.getElementById("tc-all");
+    if (el_tall) el_tall.textContent = base.length;
+    TYPES.forEach(t => {
+      const el = document.getElementById(`tc-${t}`);
+      if (el) el.textContent = base.filter(p=>p.types.includes(t)).length;
+    });
+  }
+
+  function setGen(g, el) {
+    activeGen = g; activeType = null;
+    document.querySelectorAll("#gen-list .filter-item").forEach(b=>b.classList.remove("active"));
+    el.classList.add("active");
+    document.querySelectorAll("#type-list .filter-item").forEach((b,i)=>{
+      if(i===0) b.classList.add("active"); else b.classList.remove("active");
+    });
+    if (showFavs) { showFavs=false; updateFavBtn(); }
+    updateCounts();
+    applyFilters();
+  }
+
+  function setType(t, el) {
+    activeType = t;
+    document.querySelectorAll("#type-list .filter-item").forEach(b=>b.classList.remove("active"));
+    el.classList.add("active");
+    if (showFavs) { showFavs=false; updateFavBtn(); }
+    applyFilters();
+  }
+
+  /* ── Favoritos ─────────────────────────────── */
+  function toggleFav(id) {
+    if (favorites.has(id)) favorites.delete(id);
+    else favorites.add(id);
+    saveFavs();
+    refreshFavButtons(id);
+    if (showFavs) applyFilters();
+  }
+
+  function toggleFavFromModal() {
+    if (!currentModalPoke) return;
+    toggleFav(currentModalPoke.id);
+    updateModalFavBtn();
+  }
+
+  function refreshFavButtons(id) {
+    document.querySelectorAll(`.fav-btn[data-id="${id}"]`).forEach(btn => {
+      btn.textContent = favorites.has(id) ? "★" : "☆";
+      btn.style.color = favorites.has(id) ? "#ffd166" : "#8b8fa8";
+      btn.classList.toggle("faved", favorites.has(id));
+    });
+  }
+
+  function updateModalFavBtn() {
+    const btn = document.getElementById("m-fav-btn");
+    if (!currentModalPoke) return;
+    const isFav = favorites.has(currentModalPoke.id);
+    btn.textContent = isFav ? "★" : "☆";
+    btn.style.color = isFav ? "#ffd166" : "#8b8fa8";
+    btn.title = isFav ? "Remover dos favoritos" : "Adicionar aos favoritos";
+  }
+
+  function toggleFavView() {
+    showFavs = !showFavs;
+    updateFavBtn();
+    applyFilters();
+  }
+
+  function updateFavBtn() {
+    const btn = document.getElementById("fav-view-btn");
+    if (showFavs) {
+      btn.textContent = "★ Favoritos";
+      btn.classList.add("active");
+    } else {
+      btn.textContent = "☆ Ver favoritos";
+      btn.classList.remove("active");
+    }
+  }
+
+  /* ── Busca & filtros ───────────────────────── */
+  function doSearch() {
+    searchVal = document.getElementById("search-input").value.toLowerCase().trim();
+    if (showFavs) { showFavs=false; updateFavBtn(); }
+    applyFilters();
+  }
+
+  document.getElementById("search-input").addEventListener("keydown", e => {
+    if (e.key==="Enter") doSearch();
+  });
+
+  function applyFilters() {
+    page = 0;
+    let list = allPokemon;
+    if (showFavs) {
+      list = list.filter(p => favorites.has(p.id));
+    } else {
+      if (activeGen)  list = list.filter(p=>p.id>=activeGen.range[0]&&p.id<=activeGen.range[1]);
+      if (activeType) list = list.filter(p=>p.types.includes(activeType));
+      if (searchVal) {
+        const num = parseInt(searchVal);
+        list = list.filter(p=>p.name.includes(searchVal)||(num&&p.id===num));
+      }
+    }
+    filtered = list;
+    document.getElementById("poke-grid").innerHTML = "";
+    const count = showFavs
+      ? `${filtered.length} favorito${filtered.length!==1?"s":""}`
+      : `${filtered.length} Pokémons encontrados`;
+    document.getElementById("results-info").textContent = count;
+    renderPage();
+  }
+
+  /* ── Render cards ──────────────────────────── */
+  function renderPage() {
+    const grid    = document.getElementById("poke-grid");
+    const noRes   = document.getElementById("no-results");
+    const loadBtn = document.getElementById("load-more");
+    const slice   = filtered.slice(page*PER, (page+1)*PER);
+
+    if (filtered.length===0) {
+      const msg = showFavs
+        ? "Você ainda não tem favoritos.<br>Clique na ★ em qualquer Pokémon!"
+        : "Nenhum Pokémon encontrado.";
+      noRes.innerHTML = msg;
+      noRes.style.display = "block";
+      loadBtn.style.display = "none";
+      return;
+    }
+    noRes.style.display = "none";
+
+    slice.forEach(p => {
+      const card = document.createElement("div");
+      card.className = "poke-card";
+      const imgSrc = p.img ||
+        `https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/${p.id}.png`;
+      const isFav = favorites.has(p.id);
+      card.innerHTML = `
+        <div class="poke-num">#${String(p.id).padStart(3,"0")}</div>
+        <img class="poke-img" src="${imgSrc}" alt="${p.name}" loading="lazy"/>
+        <div class="poke-name">${p.name}</div>
+        <div class="type-badges">
+          ${p.types.map(t=>`<span class="type-badge" style="${ts(t)}">${t}</span>`).join("")}
+        </div>
+        <button class="fav-btn ${isFav?"faved":""}" data-id="${p.id}"
+          style="color:${isFav?"#ffd166":"#8b8fa8"}"
+          onclick="event.stopPropagation();toggleFav(${p.id})"
+          title="${isFav?"Remover dos favoritos":"Adicionar aos favoritos"}"
+          aria-label="Favoritar">${isFav?"★":"☆"}</button>`;
+      card.onclick = () => openModal(p);
+      grid.appendChild(card);
+    });
+
+    page++;
+    loadBtn.style.display = (page*PER)<filtered.length ? "block" : "none";
+  }
+
+  function loadMore() { renderPage(); }
+
+  /* ── Modal ─────────────────────────────────── */
+  function openModal(p) {
+    currentModalPoke = p;
+    const d = p.data;
+    document.getElementById("m-num").textContent = `#${String(p.id).padStart(3,"0")}`;
+    document.getElementById("m-name").textContent = p.name;
+    const img = document.getElementById("m-img");
+    img.src = p.img ||
+      `https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/${p.id}.png`;
+    img.alt = p.name;
+    document.getElementById("m-types").innerHTML =
+      p.types.map(t=>`<span class="type-badge" style="${ts(t)};padding:4px 16px;font-size:11px">${t}</span>`).join("");
+    document.getElementById("m-height").textContent = `${(d.height/10).toFixed(1)} m`;
+    document.getElementById("m-weight").textContent = `${(d.weight/10).toFixed(1)} kg`;
+    document.getElementById("m-exp").textContent = d.base_experience||"—";
+    document.getElementById("m-abilities").innerHTML =
+      d.abilities.map(a=>`<span class="abt">${a.ability.name.replace(/-/g," ")}</span>`).join("");
+    document.getElementById("m-stats").innerHTML =
+      d.stats.map(s=>{
+        const col = STAT_COLORS[s.stat.name]||"#888";
+        const pct = Math.min(100,Math.round((s.base_stat/255)*100));
+        return`<div class="stat-row">
+          <span class="stat-name">${s.stat.name.replace(/-/g," ")}</span>
+          <span class="stat-val">${s.base_stat}</span>
+          <div class="stat-bar"><div class="stat-fill" style="width:${pct}%;background:${col}"></div></div>
+        </div>`;
+      }).join("");
+    updateModalFavBtn();
+    document.getElementById("modal-overlay").classList.add("open");
+  }
+
+  function closeModal(e) {
+    if (e===null || e.target===document.getElementById("modal-overlay")) {
+      document.getElementById("modal-overlay").classList.remove("open");
+      currentModalPoke = null;
+    }
+  }
+
+  document.addEventListener("keydown", e => { if(e.key==="Escape") closeModal(null); });
+
+  /* ── Fetch ─────────────────────────────────── */
+  async function fetchBasic(url, name) {
+    if (cache[name]) return cache[name];
+    const res = await fetch(url);
+    const d   = await res.json();
+    const p   = {
+      id:    d.id,
+      name:  d.name,
+      types: d.types.map(t=>t.type.name),
+      img:   d.sprites.other["official-artwork"]?.front_default||d.sprites.front_default,
+      data:  d,
+    };
+    cache[name] = p;
+    return p;
+  }
+
+  async function init() {
+    buildSidebar();
+    const spinner = document.getElementById("spinner");
+    try {
+      const res  = await fetch("https://pokeapi.co/api/v2/pokemon?limit=1025");
+      const data = await res.json();
+      const list = data.results;
+      const BATCH = 30;
+      const results = [];
+      for (let i=0; i<list.length; i+=BATCH) {
+        spinner.textContent = `Carregando... ${Math.min(i+BATCH,list.length)} / ${list.length}`;
+        const chunk = list.slice(i, i+BATCH);
+        const batch = await Promise.all(chunk.map(p=>fetchBasic(p.url,p.name).catch(()=>null)));
+        results.push(...batch);
+      }
+      allPokemon = results.filter(Boolean).sort((a,b)=>a.id-b.id);
+      filtered   = [...allPokemon];
+      spinner.style.display = "none";
+      updateCounts();
+      document.getElementById("results-info").textContent = `${filtered.length} Pokémons encontrados`;
+      document.getElementById("load-more").style.display = "block";
+      renderPage();
+    } catch(err) {
+      spinner.textContent = "Erro ao carregar. Verifique sua conexão e recarregue a página.";
+      console.error(err);
+    }
+  }
+
+  init();
+</script>
+</body>
+</html>
+
+<!--
+  Projeto: Pokédex Web
+  Descrição: Uma Pokédex interativa construída com HTML, CSS e JavaScript puro, utilizando a PokeAPI para dados dos Pokémons. Permite filtrar por geração e tipo, buscar por nome ou número, e favoritar Pokémons para acesso rápido.
+  A fazer:
+  [AGORA]
+  Ajustar para aparecer 5 pokemons por linha ( como antes) e layout do card dos pokemons
+  botao de darkmode /lightmode
+  adicionar aba para times de batalha ( onde o usuario pode montar times de pokemons e salvar localmente
+  Opção de colocar se pokemon já foi capturado ou não ( com um botão de "capturar" no modal)
+  Ao clicar no card, mostrar a gen do pokemon
+  Mostrar variações regionais e formas alternativas ( como alolan, galarian, etc)
+  Mostrar mega evoluções e formas Gigantamax no modal
+  Implementar paginação ou carregamento infinito para melhorar performance
+  Retrair filtros para ícones pequenos apenas ( como no mobile) e expandir ao clicar
+
+  [FUTURO]
+  Adaptar para mobile com um layout mais vertical e fácil de navegar
+  Fazer animação de loading
+  Fazer animação de abrir o modal 
+  fazer animação de hover nos cards
+  Fazer animação ao abrir pagina
+  Fazer animação ao favoritar um pokemon
+  Adicionar opção de comparar dois ou mais pokemons lado a lado
+  Dividr o codigo em módulos para melhor organização 
+  Autor: Leo
+  Data: Junho de 2026
