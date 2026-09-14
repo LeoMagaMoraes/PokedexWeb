@@ -48,3 +48,9 @@ const TYPE_CHART={
   steel:{fire:.5,water:.5,electric:.5,ice:2,rock:2,steel:.5,fairy:2},
   fairy:{fire:.5,fighting:2,poison:.5,dragon:2,dark:2,steel:.5},
 };
+
+// Exporta também via CommonJS para permitir uso em testes (Node/Vitest),
+// sem afetar o uso normal como scripts globais no navegador.
+if(typeof module!=="undefined"&&module.exports){
+  module.exports={TYPE_COLORS,STAT_COLORS,GENS,TYPES,GEN_DOTS,TYPE_CHART};
+}

@@ -1,6 +1,7 @@
 /* ============================================================
    teams.js — times de batalha: adicionar via modal/card, CRUD de times,
-   modal "picker" de seleção e renderização dos times
+   modal "picker" de seleção, cobertura ofensiva/defensiva e
+   renderização dos times
    ============================================================ */
 
 /* ── Pokémon no time (via modal) ── */
@@ -29,7 +30,7 @@ function toggleTeamFromModal(){
       team.members[i]=id;
       saveTeams();
     } else {
-      alert("Todos os times estão cheios! Crie um novo time ou remova um Pokémon.");
+      showToast("Todos os times estão cheios! Crie um novo time ou remova um Pokémon.");
       return;
     }
   }
@@ -55,8 +56,9 @@ function createTeam(){
   renderTeams();
 }
 
-function deleteTeam(id){
-  if(!confirm("Apagar este time?"))return;
+async function deleteTeam(id){
+  const ok=await showConfirm("Apagar este time?");
+  if(!ok)return;
   teams=teams.filter(t=>t.id!==id);
   saveTeams();
   renderTeams();
@@ -105,7 +107,7 @@ function renderPickerList(q){
       <div class="picker-item-num">#${String(p.id).padStart(3,"0")}</div>
       <img src="${p.img||sprite(p.id)}" alt="${p.name}" style="width:60px;height:60px;image-rendering:pixelated"/>
       <div class="picker-item-name">${p.name}</div>
-      <div class="type-badges" style="justify-content:center;margin-top:4px">${p.types.map(t=>`<span class="type-badge" style="${ts(t)}">${t}</span>`).join("")}</div>`;
+      <div class="type-badges" style="justify-content:center;margin-top:4px">${renderTypeBadges(p.types)}</div>`;
     el.onclick=()=>pickPokemon(p.id);
     list.appendChild(el);
   });
@@ -137,13 +139,21 @@ function renderTeams(){
     const card=document.createElement("div");
     card.className="team-card";
 
-    // Contar tipos cobertos pelo time
+    const members=team.members.filter(Boolean).map(id=>allPokemon.find(p=>p.id===id)).filter(Boolean);
+
+    // Cobertura ofensiva: tipos presentes no time
     const typeCoverage=new Set();
-    team.members.filter(Boolean).forEach(id=>{
-      const p=allPokemon.find(p=>p.id===id);
-      if(p)p.types.forEach(t=>typeCoverage.add(t));
+    members.forEach(p=>p.types.forEach(t=>typeCoverage.add(t)));
+
+    // Cobertura defensiva: tipos aos quais 2+ membros são fracos ao mesmo tempo
+    const weakCount={};
+    members.forEach(p=>{
+      const eff=typeEffectiveness(p.types);
+      Object.entries(eff).forEach(([t,m])=>{if(m>1)weakCount[t]=(weakCount[t]||0)+1;});
     });
-    const filled=team.members.filter(Boolean).length;
+    const sharedWeak=Object.entries(weakCount).filter(([,c])=>c>=2).sort((a,b)=>b[1]-a[1]);
+
+    const filled=members.length;
 
     card.innerHTML=`
       <div class="team-card-header">
@@ -157,7 +167,8 @@ function renderTeams(){
         </div>
       </div>
       <div class="team-slots" id="slots-${team.id}"></div>
-      ${typeCoverage.size>0?`<div style="margin-top:10px;font-size:11px;color:var(--text-secondary)">Tipos cobertos: <span style="font-weight:600;color:var(--text-primary)">${[...typeCoverage].map(t=>{const c=TYPE_COLORS[t]||{bg:"#888",text:"#fff"};return`<span style="background:${c.bg};color:${c.text};padding:1px 7px;border-radius:20px;font-size:9px;font-weight:700;margin:0 2px">${t}</span>`;}).join("")}</span></div>`:""}
+      ${typeCoverage.size>0?`<div class="team-coverage">Tipos cobertos: ${[...typeCoverage].map(t=>{const c=TYPE_COLORS[t]||{bg:"#888",text:"#fff"};return`<span style="background:${c.bg};color:${c.text};padding:1px 7px;border-radius:20px;font-size:9px;font-weight:700;margin:0 2px">${t}</span>`;}).join("")}</div>`:""}
+      ${sharedWeak.length?`<div class="team-coverage tc-row">Fraquezas compartilhadas (2+ membros): ${sharedWeak.map(([t,c])=>{const col=TYPE_COLORS[t]||{bg:"#888",text:"#fff"};return`<span class="team-weak-badge" style="background:${col.bg};color:${col.text}">${t} ×${c}</span>`;}).join("")}</div>`:""}
     `;
     grid.appendChild(card);
 

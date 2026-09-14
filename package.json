@@ -1,0 +1,15 @@
+{
+  "name": "pokedex-web",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Pokédex interativa em HTML/CSS/JS puro (sem frameworks), consumindo a PokeAPI.",
+  "scripts": {
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "lint": "eslint js"
+  },
+  "devDependencies": {
+    "eslint": "^9.9.0",
+    "vitest": "^2.0.5"
+  }
+}

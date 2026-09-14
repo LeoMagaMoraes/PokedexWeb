@@ -1,7 +1,7 @@
 /* ============================================================
-   filters.js — busca por nome/número, aplicação de filtros
-   (geração / tipo / favoritos / capturados) e a marca de
-   animação de entrada dos cards [7]
+   filters.js — busca por nome/número (ao vivo, com debounce),
+   aplicação de filtros (geração / tipos / favoritos / capturados),
+   ordenação e a marca de animação de entrada dos cards [7]
    ============================================================ */
 
 function doSearch(){
@@ -12,6 +12,18 @@ function doSearch(){
 }
 document.getElementById("search-input").addEventListener("keydown",e=>{if(e.key==="Enter")doSearch();});
 
+// Busca ao vivo: reaplica o filtro pouco depois de parar de digitar
+let _searchDebounce=null;
+document.getElementById("search-input").addEventListener("input",()=>{
+  clearTimeout(_searchDebounce);
+  _searchDebounce=setTimeout(doSearch,300);
+});
+
+function setSortKey(key){
+  sortKey=key;
+  applyFilters();
+}
+
 function applyFilters(){
   page=0;
   let list=allPokemon;
@@ -19,9 +31,10 @@ function applyFilters(){
   else if(showCaught){list=list.filter(p=>captured.has(p.id));}
   else{
     if(activeGen)list=list.filter(p=>p.id>=activeGen.range[0]&&p.id<=activeGen.range[1]);
-    if(activeType)list=list.filter(p=>p.types.includes(activeType));
+    list=filterPokemonByTypesAnd(list,activeTypes);
     if(searchVal){const n=parseInt(searchVal);list=list.filter(p=>p.name.includes(searchVal)||(n&&p.id===n));}
   }
+  list=sortPokemonList(list,sortKey);
   filtered=list;
   const grid=document.getElementById("poke-grid");
   grid.innerHTML="";

@@ -8,817 +8,7 @@
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 36 36'><circle cx='18' cy='18' r='17' fill='%231a1a2e' stroke='%23e63946' stroke-width='2'/><path d='M1 18h34' stroke='%23e63946' stroke-width='2'/><circle cx='18' cy='18' r='5' fill='%23e63946' stroke='%231a1a2e' stroke-width='2'/><path d='M1 18A17 17 0 0 1 35 18' fill='%23e63946' opacity='0.3'/></svg>"/>
   <link rel="preconnect" href="https://fonts.googleapis.com"/>
   <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Inter:wght@400;500;600&display=swap" rel="stylesheet"/>
-  <style>
-    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
-
-    :root {
-      --sidebar-w: 210px;
-      --radius-md: 8px; --radius-lg: 12px; --radius-xl: 18px;
-      --red: #e63946; --red-hover: #c1121f; --yellow: #ffd166; --green: #06d6a0; --purple: #a78bfa;
-    }
-    [data-theme="dark"] {
-      --bg:#0f0f1a; --bg-card:#1a1a2e; --bg-secondary:#16213e; --bg-hover:#1e1e38;
-      --text-primary:#f1faee; --text-secondary:#8b8fa8;
-      --border:rgba(255,255,255,0.08); --border-hover:rgba(255,255,255,0.18);
-      --circle-color:rgba(255,255,255,0.05);
-    }
-    [data-theme="light"] {
-      --bg:#f0f0f8; --bg-card:#ffffff; --bg-secondary:#e8e8f2; --bg-hover:#e0e0ee;
-      --text-primary:#1a1a2e; --text-secondary:#6b6f88;
-      --border:rgba(0,0,0,0.08); --border-hover:rgba(0,0,0,0.16);
-      --circle-color:rgba(0,0,0,0.04);
-    }
-
-    #theme-ripple {
-      position:fixed; border-radius:50%; pointer-events:none;
-      z-index:9999; transform:scale(0); opacity:1;
-    }
-
-    body {
-      background:var(--bg); color:var(--text-primary);
-      font-family:'Inter',sans-serif; min-height:100vh;
-      display:flex; overflow-x:hidden;
-      transition:background .35s ease,color .35s ease;
-    }
-
-    /* ── Sidebar ── */
-    #sidebar {
-      width:var(--sidebar-w); min-height:100vh;
-      background:var(--bg-card); border-right:1px solid var(--border);
-      display:flex; flex-direction:column; flex-shrink:0;
-      transition:width .25s ease,border-color .35s,background .35s;
-      overflow:hidden; position:relative; z-index:10;
-    }
-    #sidebar.collapsed { width:0; border-right:none; }
-    .sidebar-inner {
-      width:var(--sidebar-w); min-height:100vh;
-      display:flex; flex-direction:column;
-      overflow-y:auto; overflow-x:hidden;
-    }
-    .sidebar-header {
-      padding:20px 16px 14px; border-bottom:1px solid var(--border);
-      flex-shrink:0; transition:border-color .35s;
-    }
-    .sidebar-logo {
-      font-family:'Orbitron',monospace; font-size:15px; font-weight:900;
-      color:var(--red); letter-spacing:1px; white-space:nowrap;
-      display:flex; align-items:center; gap:8px;
-    }
-    .sidebar-logo span { color:var(--text-primary); transition:color .35s; }
-    .sb-title {
-      font-size:9px; font-weight:700; text-transform:uppercase;
-      letter-spacing:1.5px; color:var(--text-secondary);
-      padding:14px 16px 6px; white-space:nowrap; transition:color .35s;
-    }
-    .filter-item {
-      display:flex; align-items:center; justify-content:space-between;
-      padding:7px 16px; cursor:pointer; transition:background .1s;
-      user-select:none; position:relative; white-space:nowrap;
-    }
-    .filter-item:hover { background:var(--bg-hover); }
-    .filter-item.active { background:var(--bg-secondary); }
-    .filter-item.active .fi-label { font-weight:600; color:var(--text-primary); }
-    .active-bar {
-      position:absolute; left:0; top:0; bottom:0;
-      width:3px; background:var(--red); display:none;
-    }
-    .filter-item.active .active-bar { display:block; }
-    .fi-left { display:flex; align-items:center; gap:8px; }
-    .fi-dot { width:8px; height:8px; border-radius:50%; flex-shrink:0; }
-    .fi-label { font-size:12px; color:var(--text-secondary); transition:color .35s; }
-    .fi-count { font-size:11px; color:var(--text-secondary); font-variant-numeric:tabular-nums; transition:color .35s; }
-    .sb-divider { height:1px; background:var(--border); margin:4px 0; transition:background .35s; }
-
-    /* ── Toggle btn ── */
-    #toggle-btn {
-      position:fixed; top:16px; left:16px; z-index:50;
-      background:var(--bg-card); border:1px solid var(--border-hover);
-      border-radius:var(--radius-md); width:34px; height:34px;
-      display:flex; align-items:center; justify-content:center;
-      cursor:pointer; color:var(--text-primary); font-size:17px;
-      transition:left .25s ease,background .15s,border-color .35s;
-    }
-    #toggle-btn:hover { background:var(--bg-hover); }
-    body.sidebar-open #toggle-btn { left:calc(var(--sidebar-w) + 10px); }
-
-    /* ── Main + Tabs ── */
-    #main { flex:1; min-width:0; display:flex; flex-direction:column; }
-
-    .top-bar {
-      display:flex; align-items:center; gap:12px;
-      padding:1.5rem 1.5rem 0; padding-left:calc(1.5rem + 46px);
-      margin-bottom:0;
-    }
-    .poke-logo {
-      font-family:'Orbitron',monospace; font-size:22px; font-weight:900;
-      color:var(--red); letter-spacing:2px;
-      display:flex; align-items:center; gap:10px;
-    }
-    .poke-logo span { color:var(--text-primary); transition:color .35s; }
-    .top-actions { margin-left:auto; display:flex; align-items:center; gap:8px; }
-
-    .action-btn {
-      background:none; border:1px solid var(--border-hover);
-      border-radius:var(--radius-lg); padding:7px 14px;
-      color:var(--text-secondary); cursor:pointer; font-size:12px;
-      font-family:'Inter',sans-serif;
-      display:flex; align-items:center; gap:6px;
-      transition:background .15s,color .15s,border-color .15s; white-space:nowrap;
-    }
-    .action-btn:hover { background:var(--bg-secondary); color:var(--text-primary); }
-    .action-btn.fav-active { background:rgba(255,209,102,.12); color:var(--yellow); border-color:rgba(255,209,102,.35); }
-
-    .theme-btn {
-      background:none; border:1px solid var(--border-hover);
-      border-radius:var(--radius-md); width:36px; height:36px;
-      display:flex; align-items:center; justify-content:center;
-      cursor:pointer; font-size:17px; flex-shrink:0;
-      transition:background .15s,border-color .35s;
-    }
-    .theme-btn:hover { background:var(--bg-secondary); }
-
-    /* ── Tab nav ── */
-    .tab-nav {
-      display:flex; gap:0; padding:16px 1.5rem 0;
-      padding-left:calc(1.5rem + 46px);
-      border-bottom:1px solid var(--border);
-      transition:border-color .35s;
-    }
-    .tab-btn {
-      padding:10px 20px; font-size:13px; font-weight:500;
-      font-family:'Inter',sans-serif; cursor:pointer;
-      background:none; border:none; color:var(--text-secondary);
-      border-bottom:2px solid transparent;
-      margin-bottom:-1px; transition:color .15s,border-color .15s;
-      display:flex; align-items:center; gap:7px;
-    }
-    .tab-btn:hover { color:var(--text-primary); }
-    .tab-btn.active { color:var(--red); border-bottom-color:var(--red); font-weight:600; }
-
-    /* ── Tab content ── */
-    .tab-content { display:none; flex:1; padding:1.25rem 1.5rem 3rem; }
-    .tab-content.active { display:block; }
-
-    /* ── Search ── */
-    .search-bar { display:flex; gap:8px; margin-bottom:10px; }
-    .search-bar input {
-      flex:1; padding:9px 14px; border:1px solid var(--border);
-      border-radius:var(--radius-lg); background:var(--bg-card);
-      color:var(--text-primary); font-size:14px; outline:none;
-      font-family:'Inter',sans-serif;
-      transition:border-color .2s,box-shadow .2s,background .35s,color .35s;
-    }
-    .search-bar input::placeholder { color:var(--text-secondary); }
-    .search-bar input:focus { border-color:var(--red); box-shadow:0 0 0 3px rgba(230,57,70,.12); }
-    .search-bar button {
-      background:var(--red); color:#fff; border:none;
-      border-radius:var(--radius-lg); padding:9px 18px;
-      cursor:pointer; font-size:14px; font-family:'Inter',sans-serif;
-      font-weight:600; transition:background .15s;
-    }
-    .search-bar button:hover { background:var(--red-hover); }
-    .results-info { font-size:12px; color:var(--text-secondary); margin-bottom:12px; transition:color .35s; }
-
-    /* ── Grid 5 por linha ── */
-    .poke-grid {
-      display:grid; grid-template-columns:repeat(5,1fr); gap:12px;
-    }
-    @media(max-width:1100px){.poke-grid{grid-template-columns:repeat(4,1fr);}}
-    @media(max-width:860px) {.poke-grid{grid-template-columns:repeat(3,1fr);}}
-    @media(max-width:560px) {.poke-grid{grid-template-columns:repeat(2,1fr);}}
-
-    /* ── Card ── */
-    .poke-card {
-      background:var(--bg-card); border:1px solid var(--border);
-      border-radius:var(--radius-lg); padding:.9rem .75rem;
-      cursor:pointer; position:relative; overflow:hidden;
-      transition:border-color .15s,transform .12s,background .35s;
-    }
-    .poke-card::before {
-      content:''; position:absolute; top:-32px; right:-32px;
-      width:100px; height:100px; border-radius:50%;
-      background:var(--circle-color); pointer-events:none; transition:background .35s;
-    }
-    .poke-card::after {
-      content:''; position:absolute; top:-16px; right:-16px;
-      width:60px; height:60px; border-radius:50%;
-      background:var(--circle-color); pointer-events:none; transition:background .35s;
-    }
-    .poke-card:hover { border-color:var(--border-hover); transform:translateY(-3px); }
-    .poke-card.in-team { border-color:var(--green); box-shadow:0 0 0 1px var(--green); }
-
-    .poke-num {
-      font-family:'Orbitron',monospace; font-size:10px;
-      color:var(--text-secondary); margin-bottom:4px;
-      position:relative; z-index:1; transition:color .35s;
-    }
-    .poke-img {
-      width:88px; height:88px; margin:0 auto 8px; display:block;
-      image-rendering:pixelated; position:relative; z-index:1;
-    }
-    .poke-name {
-      font-size:12px; font-weight:600; text-align:center;
-      color:var(--text-primary); text-transform:capitalize;
-      margin-bottom:7px; position:relative; z-index:1; transition:color .35s;
-    }
-    .type-badges { display:flex; gap:4px; justify-content:center; flex-wrap:wrap; position:relative; z-index:1; }
-    .type-badge {
-      padding:2px 7px; border-radius:20px; font-size:9px;
-      font-weight:700; text-transform:uppercase; letter-spacing:.5px;
-    }
-    .fav-btn {
-      position:absolute; bottom:8px; right:8px;
-      background:none; border:none; cursor:pointer;
-      font-size:15px; line-height:1; opacity:0;
-      transition:opacity .15s,transform .15s; z-index:2;
-      color:var(--text-secondary);
-    }
-    .poke-card:hover .fav-btn { opacity:1; }
-    .fav-btn.faved { opacity:1; color:var(--yellow); }
-    .fav-btn:hover { transform:scale(1.25); }
-
-    .add-team-btn {
-      position:absolute; bottom:8px; left:8px;
-      background:none; border:none; cursor:pointer;
-      font-size:14px; line-height:1; opacity:0;
-      transition:opacity .15s,transform .15s; z-index:2;
-      color:var(--text-secondary);
-    }
-    .poke-card:hover .add-team-btn { opacity:1; }
-    .add-team-btn:hover { transform:scale(1.25); }
-    .add-team-btn.in-team { opacity:1; color:var(--green); }
-
-    /* ── Gen tag no card ── */
-    .poke-gen {
-      font-size:9px; font-weight:600; text-transform:uppercase;
-      letter-spacing:.8px; color:var(--text-secondary);
-      background:var(--bg-secondary); border-radius:20px;
-      padding:2px 7px; display:inline-block;
-      margin-bottom:5px; position:relative; z-index:1;
-      transition:background .35s,color .35s;
-    }
-
-    /* ── Captured badge no card ── */
-    .captured-badge {
-      position:absolute; top:7px; left:8px;
-      font-size:13px; line-height:1; z-index:2;
-      opacity:0; transition:opacity .15s;
-    }
-    .poke-card:hover .captured-badge { opacity:1; }
-    .captured-badge.caught { opacity:1; }
-
-    /* ── Botão capturar no modal ── */
-    .modal-capture-btn {
-      display:flex; align-items:center; gap:6px;
-      margin:0 1rem 1rem; padding:10px 16px;
-      border-radius:var(--radius-lg); border:1.5px solid var(--border-hover);
-      background:none; cursor:pointer; font-family:'Inter',sans-serif;
-      font-size:13px; font-weight:600; color:var(--text-secondary);
-      transition:background .15s,border-color .15s,color .15s;
-      width:calc(100% - 2rem);
-    }
-    .modal-capture-btn:hover {
-      background:rgba(167,139,250,.1);
-      border-color:var(--purple); color:var(--purple);
-    }
-    .modal-capture-btn.caught {
-      background:rgba(167,139,250,.12);
-      border-color:var(--purple); color:var(--purple);
-    }
-    .modal-capture-btn .pokeball-icon { font-size:18px; }
-
-    /* ── Modal ── */
-    .modal-overlay {
-      display:none; position:fixed; inset:0;
-      background:rgba(0,0,0,.6); z-index:100;
-      align-items:center; justify-content:center;
-      padding:1rem; backdrop-filter:blur(4px);
-    }
-    .modal-overlay.open { display:flex; }
-    .modal {
-      background:var(--bg-card); border-radius:var(--radius-xl);
-      border:1px solid var(--border-hover);
-      width:100%; max-width:370px; overflow:hidden;
-      transition:background .35s,border-color .35s;
-    }
-    .modal-header {
-      padding:1rem 1rem 0; display:flex;
-      justify-content:space-between; align-items:center;
-    }
-    .modal-header-left { display:flex; align-items:center; gap:8px; }
-    .modal-num { font-family:'Orbitron',monospace; font-size:11px; color:var(--text-secondary); transition:color .35s; }
-    .modal-fav-btn {
-      background:none; border:none; cursor:pointer;
-      font-size:19px; line-height:1; transition:transform .15s;
-      color:var(--text-secondary);
-    }
-    .modal-fav-btn.faved { color:var(--yellow); }
-    .modal-fav-btn:hover { transform:scale(1.2); }
-    .modal-team-btn {
-      background:none; border:none; cursor:pointer;
-      font-size:15px; line-height:1; transition:transform .15s;
-      color:var(--text-secondary); padding:2px 6px;
-      border:1px solid var(--border-hover); border-radius:var(--radius-md);
-      font-family:'Inter',sans-serif; font-size:11px; font-weight:500;
-    }
-    .modal-team-btn:hover { background:var(--bg-secondary); transform:none; }
-    .modal-team-btn.in-team { color:var(--green); border-color:var(--green); background:rgba(6,214,160,.08); }
-    .modal-close {
-      background:var(--bg-secondary); border:none; cursor:pointer;
-      color:var(--text-secondary); font-size:14px;
-      width:28px; height:28px; border-radius:50%;
-      display:flex; align-items:center; justify-content:center;
-      transition:background .15s,color .15s;
-    }
-    .modal-close:hover { background:var(--bg-hover); color:var(--text-primary); }
-    .modal-img { width:145px; height:145px; display:block; margin:.5rem auto; image-rendering:pixelated; }
-    .modal-name {
-      font-family:'Orbitron',monospace; font-size:17px; font-weight:700;
-      text-align:center; text-transform:capitalize;
-      color:var(--text-primary); margin-bottom:4px; transition:color .35s;
-    }
-    .modal-types { display:flex; gap:6px; justify-content:center; margin-bottom:1rem; }
-    .modal-body { padding:0 1rem 1rem; }
-    .ms {
-      font-size:10px; font-weight:700; text-transform:uppercase;
-      letter-spacing:1.2px; color:var(--text-secondary); margin:10px 0 6px; transition:color .35s;
-    }
-    .info-row { display:flex; gap:8px; margin-bottom:4px; }
-    .info-box {
-      flex:1; background:var(--bg-secondary); border-radius:var(--radius-md);
-      padding:7px 10px; text-align:center; transition:background .35s;
-    }
-    .info-label { font-size:10px; color:var(--text-secondary); margin-bottom:2px; transition:color .35s; }
-    .info-val { font-size:13px; font-weight:600; color:var(--text-primary); transition:color .35s; }
-    .stat-row { display:flex; align-items:center; gap:7px; margin-bottom:6px; }
-    .stat-name { font-size:10px; color:var(--text-secondary); width:80px; flex-shrink:0; text-transform:capitalize; transition:color .35s; }
-    .stat-val { font-family:'Orbitron',monospace; font-size:10px; font-weight:700; width:24px; flex-shrink:0; text-align:right; color:var(--text-primary); transition:color .35s; }
-    .stat-bar { flex:1; height:5px; background:var(--bg-secondary); border-radius:3px; overflow:hidden; transition:background .35s; }
-    .stat-fill { height:100%; border-radius:3px; transition:width .45s; }
-    .abt {
-      background:var(--bg-secondary); border-radius:20px; padding:3px 11px;
-      font-size:11px; color:var(--text-secondary); display:inline-block;
-      margin:0 4px 5px 0; text-transform:capitalize;
-      transition:background .35s,color .35s;
-    }
-
-    /* ── Formas alternativas no modal ── */
-    .forms-scroll {
-      display:flex; gap:8px; overflow-x:auto;
-      padding-bottom:6px; margin-bottom:2px;
-    }
-    .forms-scroll::-webkit-scrollbar { height:4px; }
-    .forms-scroll::-webkit-scrollbar-track { background:transparent; }
-    .forms-scroll::-webkit-scrollbar-thumb { background:var(--border-hover); border-radius:2px; }
-
-    .form-chip {
-      display:flex; flex-direction:column; align-items:center;
-      gap:2px; cursor:pointer; flex-shrink:0;
-      background:var(--bg-secondary); border:1.5px solid transparent;
-      border-radius:var(--radius-lg); padding:6px 8px;
-      transition:border-color .15s,background .15s;
-      min-width:72px;
-    }
-    .form-chip:hover { border-color:var(--border-hover); }
-    .form-chip.active { border-color:var(--red); background:var(--bg-hover); }
-    .form-chip img { width:52px; height:52px; image-rendering:pixelated; }
-    .form-chip-label {
-      font-size:9px; color:var(--text-secondary); text-align:center;
-      text-transform:capitalize; line-height:1.3; max-width:68px;
-      word-break:break-word;
-    }
-    .form-chip-tag {
-      font-size:8px; font-weight:700; text-transform:uppercase;
-      letter-spacing:.5px; padding:1px 5px; border-radius:20px;
-      background:var(--red); color:#fff;
-    }
-    .form-chip-tag.mega   { background:#7038F8; }
-    .form-chip-tag.gmax   { background:#F08030; }
-    .form-chip-tag.alolan { background:#6890F0; }
-    .form-chip-tag.galarian { background:#78C850; }
-    .form-chip-tag.hisuian { background:#B8A038; }
-    .form-chip-tag.paldean { background:#C03028; }
-    .form-chip-tag.regional { background:#705898; }
-
-    .forms-loading { font-size:11px; color:var(--text-secondary); padding:8px 0; }
-
-    /* ── Formas retráteis ── */
-    .forms-toggle-btn {
-      display:flex; align-items:center; justify-content:space-between;
-      width:100%; background:none; border:none; cursor:pointer;
-      padding:0; margin:10px 0 0;
-    }
-    .forms-toggle-label {
-      font-size:10px; font-weight:700; text-transform:uppercase;
-      letter-spacing:1.2px; color:var(--text-secondary); transition:color .35s;
-    }
-    .forms-chevron {
-      font-size:11px; color:var(--text-secondary);
-      transition:transform .2s ease, color .35s;
-      line-height:1;
-    }
-    .forms-chevron.open { transform:rotate(180deg); }
-
-    .forms-body {
-      overflow:hidden;
-      max-height:0;
-      transition:max-height .3s ease, opacity .25s ease;
-      opacity:0;
-    }
-    .forms-body.open { max-height:200px; opacity:1; }
-
-    .forms-scroll {
-      display:flex; gap:8px; overflow-x:auto;
-      padding:8px 0 6px; margin-bottom:2px;
-    }
-    .forms-scroll::-webkit-scrollbar { height:4px; }
-    .forms-scroll::-webkit-scrollbar-track { background:transparent; }
-    .forms-scroll::-webkit-scrollbar-thumb { background:var(--border-hover); border-radius:2px; }
-
-    .form-chip {
-      display:flex; flex-direction:column; align-items:center;
-      gap:2px; cursor:pointer; flex-shrink:0;
-      background:var(--bg-secondary); border:1.5px solid transparent;
-      border-radius:var(--radius-lg); padding:6px 8px;
-      transition:border-color .15s,background .15s;
-      min-width:72px;
-    }
-    .form-chip:hover { border-color:var(--border-hover); }
-    .form-chip.active { border-color:var(--red); background:var(--bg-hover); }
-    .form-chip img { width:52px; height:52px; image-rendering:pixelated; }
-    .form-chip-label {
-      font-size:9px; color:var(--text-secondary); text-align:center;
-      text-transform:capitalize; line-height:1.3; max-width:68px;
-      word-break:break-word;
-    }
-    .form-chip-tag {
-      font-size:8px; font-weight:700; text-transform:uppercase;
-      letter-spacing:.5px; padding:1px 5px; border-radius:20px;
-      background:var(--red); color:#fff;
-    }
-    .form-chip-tag.mega     { background:#7038F8; }
-    .form-chip-tag.gmax     { background:#F08030; }
-    .form-chip-tag.alolan   { background:#6890F0; }
-    .form-chip-tag.galarian { background:#78C850; }
-    .form-chip-tag.hisuian  { background:#B8A038; }
-    .form-chip-tag.paldean  { background:#C03028; }
-    .form-chip-tag.regional { background:#705898; }
-
-    /* ── Navegação prev/next discreta ── */
-    .modal-nav {
-      display:flex; align-items:center; justify-content:space-between;
-      padding:6px 1rem 1rem; gap:8px;
-      border-top:1px solid var(--border);
-      margin-top:4px;
-      transition:border-color .35s;
-    }
-    .nav-btn {
-      display:flex; align-items:center; gap:5px;
-      background:none; border:none; cursor:pointer;
-      padding:4px 6px; border-radius:var(--radius-md);
-      color:var(--text-secondary); font-family:'Inter',sans-serif;
-      transition:color .15s, background .15s;
-      max-width:45%;
-    }
-    .nav-btn:hover { color:var(--text-primary); background:var(--bg-secondary); }
-    .nav-btn.next { flex-direction:row-reverse; text-align:right; }
-    .nav-arrow { font-size:14px; flex-shrink:0; line-height:1; }
-    .nav-btn-name {
-      font-size:11px; font-weight:500; text-transform:capitalize;
-      white-space:nowrap; overflow:hidden; text-overflow:ellipsis;
-    }
-    .nav-btn-num {
-      font-family:'Orbitron',monospace; font-size:9px;
-      color:var(--text-secondary); flex-shrink:0;
-    }
-
-    /* ── Times de batalha ── */
-    .teams-header {
-      display:flex; align-items:center; justify-content:space-between;
-      margin-bottom:20px;
-    }
-    .teams-title {
-      font-family:'Orbitron',monospace; font-size:16px; font-weight:700;
-      color:var(--text-primary);
-    }
-    .btn-new-team {
-      background:var(--red); color:#fff; border:none;
-      border-radius:var(--radius-lg); padding:8px 18px;
-      cursor:pointer; font-size:13px; font-family:'Inter',sans-serif;
-      font-weight:600; transition:background .15s;
-      display:flex; align-items:center; gap:6px;
-    }
-    .btn-new-team:hover { background:var(--red-hover); }
-
-    .teams-grid { display:flex; flex-direction:column; gap:16px; }
-
-    .team-card {
-      background:var(--bg-card); border:1px solid var(--border);
-      border-radius:var(--radius-xl); padding:1.25rem;
-      transition:background .35s,border-color .35s;
-    }
-    .team-card-header {
-      display:flex; align-items:center; gap:10px; margin-bottom:14px;
-    }
-    .team-name-input {
-      flex:1; background:none; border:none; outline:none;
-      font-family:'Orbitron',monospace; font-size:15px; font-weight:700;
-      color:var(--text-primary); cursor:text;
-      border-bottom:1px solid transparent; padding-bottom:2px;
-      transition:border-color .15s,color .35s;
-    }
-    .team-name-input:focus { border-bottom-color:var(--red); }
-    .team-actions { display:flex; gap:6px; margin-left:auto; }
-    .team-del-btn {
-      background:none; border:1px solid var(--border-hover);
-      border-radius:var(--radius-md); padding:5px 10px;
-      color:var(--text-secondary); cursor:pointer; font-size:12px;
-      font-family:'Inter',sans-serif; transition:background .15s,color .15s;
-    }
-    .team-del-btn:hover { background:rgba(230,57,70,.12); color:var(--red); border-color:rgba(230,57,70,.3); }
-
-    .team-slots {
-      display:grid; grid-template-columns:repeat(6,1fr); gap:10px;
-    }
-
-    .team-slot {
-      aspect-ratio:1; border-radius:var(--radius-lg);
-      border:1.5px dashed var(--border-hover);
-      display:flex; flex-direction:column;
-      align-items:center; justify-content:center;
-      position:relative; overflow:hidden; cursor:pointer;
-      transition:border-color .15s,background .15s;
-      background:var(--bg-secondary);
-    }
-    .team-slot:hover { border-color:var(--red); background:var(--bg-hover); }
-    .team-slot.filled { border-style:solid; border-color:var(--border-hover); cursor:default; }
-    .team-slot.filled:hover { border-color:var(--border-hover); background:var(--bg-secondary); }
-    .team-slot-empty-icon { font-size:22px; opacity:.35; }
-    .team-slot-img { width:70%; image-rendering:pixelated; }
-    .team-slot-name { font-size:9px; color:var(--text-secondary); text-transform:capitalize; margin-top:2px; text-align:center; line-height:1.2; }
-    .team-slot-remove {
-      position:absolute; top:4px; right:4px;
-      background:rgba(230,57,70,.85); border:none; border-radius:50%;
-      width:18px; height:18px; color:#fff; font-size:10px;
-      cursor:pointer; display:none;
-      align-items:center; justify-content:center; line-height:1;
-    }
-    .team-slot.filled:hover .team-slot-remove { display:flex; }
-    .team-slot-types { display:flex; gap:2px; flex-wrap:wrap; justify-content:center; margin-top:3px; }
-    .team-slot-type { width:6px; height:6px; border-radius:50%; }
-
-    /* Picker modal */
-    .picker-overlay {
-      display:none; position:fixed; inset:0;
-      background:rgba(0,0,0,.65); z-index:200;
-      align-items:center; justify-content:center;
-      padding:1rem; backdrop-filter:blur(4px);
-    }
-    .picker-overlay.open { display:flex; }
-    .picker-modal {
-      background:var(--bg-card); border-radius:var(--radius-xl);
-      border:1px solid var(--border-hover);
-      width:100%; max-width:520px; max-height:80vh;
-      display:flex; flex-direction:column; overflow:hidden;
-    }
-    .picker-header {
-      padding:1rem 1rem .75rem;
-      border-bottom:1px solid var(--border);
-      display:flex; align-items:center; gap:10px;
-    }
-    .picker-header h3 {
-      font-family:'Orbitron',monospace; font-size:14px;
-      font-weight:700; color:var(--text-primary);
-    }
-    .picker-close {
-      margin-left:auto; background:var(--bg-secondary); border:none;
-      cursor:pointer; color:var(--text-secondary); font-size:14px;
-      width:28px; height:28px; border-radius:50%;
-      display:flex; align-items:center; justify-content:center;
-    }
-    .picker-close:hover { background:var(--bg-hover); color:var(--text-primary); }
-    .picker-search {
-      padding:.75rem 1rem; border-bottom:1px solid var(--border);
-    }
-    .picker-search input {
-      width:100%; padding:8px 12px; border:1px solid var(--border);
-      border-radius:var(--radius-lg); background:var(--bg-secondary);
-      color:var(--text-primary); font-size:13px; outline:none;
-      font-family:'Inter',sans-serif;
-    }
-    .picker-search input:focus { border-color:var(--red); }
-    .picker-list {
-      overflow-y:auto; flex:1; padding:.5rem;
-      display:grid; grid-template-columns:repeat(4,1fr); gap:8px;
-    }
-    .picker-item {
-      background:var(--bg-secondary); border-radius:var(--radius-lg);
-      padding:.6rem .5rem; cursor:pointer; text-align:center;
-      border:1.5px solid transparent; transition:border-color .12s,transform .1s;
-    }
-    .picker-item:hover { border-color:var(--red); transform:translateY(-2px); }
-    .picker-item img { width:60px; height:60px; image-rendering:pixelated; }
-    .picker-item-num { font-family:'Orbitron',monospace; font-size:9px; color:var(--text-secondary); }
-    .picker-item-name { font-size:11px; font-weight:600; color:var(--text-primary); text-transform:capitalize; margin:3px 0; }
-
-    .empty-teams {
-      text-align:center; padding:4rem 2rem;
-      color:var(--text-secondary); font-size:14px; line-height:2;
-    }
-    .empty-teams .big { font-size:48px; display:block; margin-bottom:12px; }
-
-    #spinner { text-align:center; padding:3rem; color:var(--text-secondary); font-size:13px; transition:color .35s; }
-    .no-results { text-align:center; color:var(--text-secondary); padding:3rem; font-size:13px; line-height:1.8; transition:color .35s; }
-    .load-more {
-      display:block; margin:1.25rem auto 0;
-      background:transparent; border:1px solid var(--border-hover);
-      border-radius:var(--radius-lg); padding:9px 30px;
-      color:var(--text-primary); cursor:pointer; font-size:13px;
-      font-family:'Inter',sans-serif; font-weight:500;
-      transition:background .15s,color .35s,border-color .35s;
-    }
-    .load-more:hover { background:var(--bg-secondary); }
-    #scroll-sentinel { height:1px; width:100%; }
-
-    /* ═══════════ Implantações futuras ═══════════ */
-
-    /* [1] Carregamento infinito — sentinela invisível (ver #scroll-sentinel acima) */
-
-    /* [4] Animação de loading — pokébola girando */
-    .pokeball-loader {
-      width:52px; height:52px; margin:0 auto 14px; border-radius:50%;
-      background:
-        radial-gradient(circle at 50% 50%, #fff 0 6px, #333 6px 9px, transparent 9px),
-        linear-gradient(#e63946 0 50%, #fff 50% 100%);
-      border:3px solid #333; box-sizing:border-box;
-      animation:pb-spin 1s linear infinite, pb-bob .8s ease-in-out infinite alternate;
-    }
-    @keyframes pb-spin { to { transform:rotate(360deg); } }
-    @keyframes pb-bob  { from { transform:translateY(0); } to { transform:translateY(7px); } }
-
-    /* [5] Animação de abrir o modal */
-    @keyframes overlay-in { from { opacity:0; } to { opacity:1; } }
-    @keyframes modal-pop {
-      from { opacity:0; transform:translateY(18px) scale(.94); }
-      to   { opacity:1; transform:none; }
-    }
-    .modal-overlay.open  { animation:overlay-in .18s ease both; }
-    .modal-overlay.open .modal,
-    .picker-overlay.open .picker-modal { animation:modal-pop .3s cubic-bezier(.2,.85,.3,1) both; }
-
-    /* [6] Animação de hover nos cards */
-    .poke-card { transition:border-color .15s, transform .2s cubic-bezier(.2,.8,.25,1), box-shadow .2s, background .35s; }
-    .poke-card:hover { transform:translateY(-6px) scale(1.02); box-shadow:0 14px 30px -14px rgba(0,0,0,.5); }
-    .poke-card:hover .poke-img { animation:card-img-pop .5s ease; }
-    @keyframes card-img-pop {
-      0%,100% { transform:translateY(0) rotate(0); }
-      30%     { transform:translateY(-7px) rotate(-5deg); }
-      65%     { transform:translateY(0) rotate(4deg); }
-    }
-
-    /* [7] Animação ao abrir a página */
-    @keyframes fade-up { from { opacity:0; transform:translateY(14px); } to { opacity:1; transform:none; } }
-    .top-bar          { animation:fade-up .45s ease both; }
-    .tab-nav          { animation:fade-up .45s ease .07s both; }
-    .tab-content.active { animation:fade-up .45s ease .12s both; }
-    .poke-grid.intro .poke-card { animation:card-in .4s ease both; }
-    @keyframes card-in { from { opacity:0; transform:translateY(12px); } to { opacity:1; transform:none; } }
-
-    /* [8] Animação ao favoritar um Pokémon */
-    @keyframes fav-pop  { 0%{transform:scale(1);} 35%{transform:scale(1.55);} 65%{transform:scale(.8);} 100%{transform:scale(1);} }
-    @keyframes fav-ring { from{transform:scale(.4);opacity:.85;} to{transform:scale(1.8);opacity:0;} }
-    .fav-btn.pop, .modal-fav-btn.pop { animation:fav-pop .42s ease; }
-    .fav-btn.pop::after, .modal-fav-btn.pop::after {
-      content:""; position:absolute; left:50%; top:50%;
-      width:22px; height:22px; margin:-11px 0 0 -11px;
-      border-radius:50%; border:2px solid var(--yellow);
-      animation:fav-ring .5s ease forwards; pointer-events:none;
-    }
-    .modal-fav-btn { position:relative; }
-
-    /* [2] Sidebar retrátil — rail só de ícones, expande ao passar o mouse */
-    #rail-btn {
-      margin-top:10px; background:none; border:1px solid var(--border-hover);
-      border-radius:var(--radius-md); width:26px; height:26px; cursor:pointer;
-      color:var(--text-secondary); font-size:13px;
-      display:flex; align-items:center; justify-content:center;
-      opacity:0; pointer-events:none;
-      transition:background .15s, color .15s, transform .2s, opacity .15s;
-    }
-    /* aparece só ao passar o mouse na sidebar; sem hover e estendida, fica escondida */
-    #sidebar:hover #rail-btn,
-    #sidebar.rail #rail-btn { opacity:1; pointer-events:auto; }
-    #rail-btn:hover { background:var(--bg-hover); color:var(--text-primary); }
-    #sidebar.rail { width:58px; }
-    #sidebar.rail .sidebar-inner { width:58px; }
-    #sidebar.rail:hover { width:var(--sidebar-w); }
-    #sidebar.rail:hover .sidebar-inner { width:var(--sidebar-w); }
-    #sidebar.rail #rail-btn { transform:rotate(180deg); }
-    #sidebar.rail .fi-label, #sidebar.rail .fi-count,
-    #sidebar.rail .sb-title, #sidebar.rail .sidebar-logo span { opacity:0; transition:opacity .1s; }
-    #sidebar.rail:hover .fi-label, #sidebar.rail:hover .fi-count,
-    #sidebar.rail:hover .sb-title, #sidebar.rail:hover .sidebar-logo span { opacity:1; transition:opacity .2s .1s; }
-    #sidebar.rail .filter-item { justify-content:center; padding-left:0; padding-right:0; }
-    #sidebar.rail:hover .filter-item { justify-content:space-between; padding-left:16px; padding-right:16px; }
-    #sidebar.rail .fi-dot { width:11px; height:11px; }
-    body.sidebar-open:has(#sidebar.rail:not(:hover)) #toggle-btn { left:68px; }
-
-    /* [9] Aba Comparar */
-    .compare-slots { display:flex; gap:10px; flex-wrap:wrap; margin-bottom:20px; }
-    .compare-slot {
-      width:120px; aspect-ratio:1; border-radius:var(--radius-lg);
-      border:1.5px dashed var(--border-hover); background:var(--bg-secondary);
-      display:flex; flex-direction:column; align-items:center; justify-content:center;
-      cursor:pointer; position:relative; transition:border-color .15s, background .15s;
-    }
-    .compare-slot:hover { border-color:var(--red); background:var(--bg-hover); }
-    .compare-slot.filled { border-style:solid; cursor:pointer; }
-    .compare-slot img { width:74%; image-rendering:pixelated; }
-    .compare-slot-name { font-size:10px; color:var(--text-secondary); text-transform:capitalize; text-align:center; }
-    .compare-slot-remove {
-      position:absolute; top:4px; right:4px; background:rgba(230,57,70,.85);
-      border:none; border-radius:50%; width:18px; height:18px; color:#fff; font-size:10px;
-      cursor:pointer; display:none; align-items:center; justify-content:center; line-height:1;
-    }
-    .compare-slot.filled:hover .compare-slot-remove { display:flex; }
-    .compare-slot-empty { font-size:24px; opacity:.35; }
-    .compare-table { width:100%; border-collapse:collapse; font-size:12px; }
-    .compare-table th, .compare-table td { padding:8px 10px; text-align:center; border-bottom:1px solid var(--border); }
-    .compare-table th { color:var(--text-secondary); font-weight:600; text-transform:capitalize; }
-    .compare-table td.row-label { text-align:left; color:var(--text-secondary); text-transform:capitalize; font-weight:600; white-space:nowrap; }
-    .compare-table .best { color:var(--green); font-weight:700; }
-    .compare-table tr:last-child td { border-bottom:none; }
-    .compare-mini-bar { height:5px; border-radius:3px; background:var(--bg-secondary); overflow:hidden; margin-top:3px; }
-    .compare-mini-fill { height:100%; border-radius:3px; }
-
-    /* [11] Simulador de batalha entre times */
-    .battle-launch {
-      background:var(--bg-secondary); border:1px solid var(--border-hover);
-      border-radius:var(--radius-lg); padding:8px 16px; color:var(--text-primary);
-      cursor:pointer; font-size:13px; font-family:'Inter',sans-serif; font-weight:600;
-      display:flex; align-items:center; gap:6px; transition:background .15s;
-    }
-    .battle-launch:hover { background:var(--bg-hover); }
-    .battle-modal { max-width:560px; }
-    .battle-setup { display:flex; gap:12px; align-items:center; justify-content:center; padding:4px 0 14px; flex-wrap:wrap; }
-    .battle-setup select {
-      padding:8px 12px; border-radius:var(--radius-md); border:1px solid var(--border);
-      background:var(--bg-secondary); color:var(--text-primary); font-family:'Inter',sans-serif; font-size:13px;
-    }
-    .battle-vs { font-family:'Orbitron',monospace; font-weight:900; color:var(--red); }
-    .battle-arena { display:flex; gap:10px; justify-content:space-between; margin-bottom:12px; }
-    .battle-side { flex:1; min-width:0; }
-    .battle-side h4 { font-size:11px; text-transform:uppercase; letter-spacing:1px; color:var(--text-secondary); margin-bottom:6px; text-align:center; }
-    .battle-mon { display:flex; align-items:center; gap:6px; margin-bottom:4px; font-size:11px; }
-    .battle-mon img { width:26px; height:26px; image-rendering:pixelated; flex-shrink:0; }
-    .battle-mon.fainted { opacity:.45; }
-    .battle-mon.fainted img { filter:grayscale(1); }
-    .battle-mon-name { width:60px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; text-transform:capitalize; }
-    .battle-mon-hp { flex:1; height:4px; background:var(--bg-secondary); border-radius:2px; overflow:hidden; }
-    .battle-mon-hp span { display:block; height:100%; background:var(--green); transition:width .3s; }
-    .battle-log {
-      background:var(--bg-secondary); border-radius:var(--radius-md); padding:10px 12px;
-      max-height:200px; overflow-y:auto; font-size:12px; line-height:1.7;
-    }
-    .battle-log div { opacity:0; animation:log-in .25s ease forwards; }
-    @keyframes log-in { to { opacity:1; } }
-    .battle-winner { text-align:center; font-family:'Orbitron',monospace; font-weight:900; font-size:16px; color:var(--green); padding:12px 0 4px; }
-    .battle-actions { display:flex; gap:8px; justify-content:center; padding-top:10px; }
-
-    /* [3] Layout mobile — mais vertical e fácil de navegar */
-    @media (max-width:640px) {
-      #sidebar {
-        position:fixed; left:0; top:0; bottom:0; z-index:60; width:var(--sidebar-w);
-        transform:translateX(-100%); transition:transform .25s ease;
-        box-shadow:0 0 40px rgba(0,0,0,.4);
-      }
-      #sidebar.collapsed { transform:translateX(-100%); width:var(--sidebar-w); }
-      body.sidebar-open #sidebar { transform:translateX(0); }
-      #sidebar.rail, #sidebar.rail .sidebar-inner { width:var(--sidebar-w); }
-      #sidebar.rail .fi-label, #sidebar.rail .fi-count,
-      #sidebar.rail .sb-title, #sidebar.rail .sidebar-logo span { opacity:1; }
-      #sidebar.rail .filter-item { justify-content:space-between; padding-left:16px; padding-right:16px; }
-      body.sidebar-open #toggle-btn,
-      body.sidebar-open:has(#sidebar.rail:not(:hover)) #toggle-btn { left:16px; }
-      #rail-btn { display:none; }
-      .top-bar { padding:1rem 1rem 0; padding-left:calc(1rem + 44px); flex-wrap:wrap; gap:8px; }
-      .poke-logo { font-size:18px; }
-      .top-actions { width:100%; margin-left:0; justify-content:flex-start; flex-wrap:wrap; }
-      .action-btn { padding:6px 10px; font-size:11px; }
-      .tab-nav { padding:12px 1rem 0; overflow-x:auto; -webkit-overflow-scrolling:touch; }
-      .tab-btn { padding:9px 14px; font-size:12px; white-space:nowrap; }
-      .tab-content { padding:1rem 1rem 3rem; }
-      .poke-grid { grid-template-columns:repeat(2,1fr); gap:10px; }
-      .team-slots { grid-template-columns:repeat(3,1fr); }
-      .modal { max-width:100%; }
-      .picker-list { grid-template-columns:repeat(3,1fr); }
-      .compare-slot { width:90px; }
-      .compare-table { font-size:11px; }
-      .compare-table th, .compare-table td { padding:6px 5px; }
-      .battle-arena { flex-direction:column; }
-      .teams-header { flex-wrap:wrap; gap:10px; }
-    }
-  </style>
+  <link rel="stylesheet" href="css/style.css"/>
 </head>
 <body class="sidebar-open">
 <div id="theme-ripple"></div>
@@ -854,8 +44,12 @@
   <div class="top-bar">
     <div class="poke-logo">Poké<span>dex</span></div>
     <div class="top-actions">
+      <button class="action-btn" onclick="openRandomPokemon()" title="Ver um Pokémon aleatório">🎲 Aleatório</button>
       <button class="action-btn" id="fav-view-btn" onclick="toggleFavView()">☆ Favoritos</button>
       <button class="action-btn" id="caught-view-btn" onclick="toggleCaughtView()">⚪ Capturados</button>
+      <button class="action-btn" onclick="exportData()" title="Exportar backup de favoritos, capturados, times e comparação">⬇ Exportar</button>
+      <button class="action-btn" onclick="triggerImport()" title="Importar backup">⬆ Importar</button>
+      <input type="file" id="import-file-input" accept="application/json" style="display:none" onchange="importData(this)"/>
       <button class="theme-btn" id="theme-btn" onclick="toggleTheme()" title="Alternar tema">🌙</button>
     </div>
   </div>
@@ -872,6 +66,12 @@
     <div class="search-bar">
       <input id="search-input" type="text" placeholder="Buscar por nome ou número..."/>
       <button onclick="doSearch()">🔍 Buscar</button>
+      <select id="sort-select" onchange="setSortKey(this.value)" aria-label="Ordenar por">
+        <option value="number">Ordenar: Número</option>
+        <option value="name">Ordenar: Nome (A-Z)</option>
+        <option value="stats-desc">Ordenar: Stats (maior→menor)</option>
+        <option value="stats-asc">Ordenar: Stats (menor→maior)</option>
+      </select>
     </div>
     <div class="results-info" id="results-info"></div>
     <div class="poke-grid" id="poke-grid"></div>
@@ -920,6 +120,7 @@
         <span class="modal-num" id="m-num"></span>
         <button class="modal-fav-btn" id="m-fav-btn" onclick="toggleFavFromModal()" aria-label="Favoritar"></button>
         <button class="modal-team-btn" id="m-team-btn" onclick="toggleTeamFromModal()">+ Time</button>
+        <button class="modal-cry-btn" id="m-cry-btn" onclick="playCry()" title="Ouvir grito" aria-label="Ouvir grito do Pokémon">🔊</button>
       </div>
       <button class="modal-close" onclick="closeModal(null)" aria-label="Fechar">✕</button>
     </div>
@@ -939,6 +140,12 @@
       </div>
       <div class="ms">Habilidades</div>
       <div id="m-abilities"></div>
+      <div class="ms" id="m-desc-title" style="display:none">Descrição</div>
+      <div class="flavor-text" id="m-desc" style="display:none"></div>
+      <div class="ms">Fraquezas</div>
+      <div class="weak-grid" id="m-weaknesses"></div>
+      <div class="ms" id="m-evo-title" style="display:none">Evolução</div>
+      <div class="evo-chain" id="m-evo" style="display:none"></div>
       <div id="m-forms-section" style="display:none">
         <button class="forms-toggle-btn" onclick="toggleForms()" aria-expanded="false" id="forms-toggle">
           <span class="forms-toggle-label">Formas &amp; Variações</span>
@@ -1003,14 +210,32 @@
   </div>
 </div>
 
+<!-- Diálogo customizado (substitui confirm() nativo) -->
+<div class="dialog-overlay" id="dialog-overlay">
+  <div class="dialog-box">
+    <div class="dialog-msg" id="dialog-msg"></div>
+    <div class="dialog-actions">
+      <button class="dialog-btn-cancel" id="dialog-cancel">Cancelar</button>
+      <button class="dialog-btn-ok" id="dialog-ok">OK</button>
+    </div>
+  </div>
+</div>
+<!-- Notificações rápidas (substituem alert() nativo) -->
+<div id="toast-wrap" aria-live="polite"></div>
+
 <script src="js/constants.js" defer></script>
+<script src="js/pure.js" defer></script>
 <script src="js/state.js" defer></script>
+<script src="js/render.js" defer></script>
 <script src="js/api.js" defer></script>
+<script src="js/translate.js" defer></script>
+<script src="js/dialog.js" defer></script>
 <script src="js/theme.js" defer></script>
 <script src="js/tabs.js" defer></script>
 <script src="js/sidebar.js" defer></script>
 <script src="js/capture.js" defer></script>
 <script src="js/favorites.js" defer></script>
+<script src="js/importExport.js" defer></script>
 <script src="js/modal.js" defer></script>
 <script src="js/teams.js" defer></script>
 <script src="js/compare.js" defer></script>
@@ -1023,7 +248,7 @@
 
 <!--
   Projeto: Pokédex Web
-  Descrição: Uma Pokédex interativa construída com HTML, CSS e JavaScript puro, utilizando a PokeAPI para dados dos Pokémons. Permite filtrar por geração e tipo, buscar por nome ou número, e favoritar Pokémons para acesso rápido.
+  Descrição: Uma Pokédex interativa construída com HTML, CSS e JavaScript puro, utilizando a PokeAPI para dados dos Pokémons. Permite filtrar por geração e tipo(s), buscar por nome ou número, ordenar, favoritar e capturar Pokémons.
   Implantações futuras — CONCLUÍDAS:
   [1]  Carregamento infinito (IntersectionObserver + sentinela) ......... js/cards.js
   [2]  Sidebar retrátil em "rail" de ícones, expande ao passar o mouse .. js/sidebar.js + CSS
@@ -1033,13 +258,30 @@
   [6]  Animação de hover nos cards (elevação + bounce do sprite) ........ @keyframes card-img-pop
   [7]  Animação ao abrir a página (fade-up + cascata dos cards) ......... js/filters.js (startIntro)
   [8]  Animação ao favoritar (pop + anel) ............................... js/favorites.js (popFav)
-  [9]  Aba "Comparar" — stats/tipos lado a lado ......................... js/compare.js
+  [9]  Aba "Comparar" — stats/tipos lado a lado, incl. fraquezas ....... js/compare.js
   [10] Código dividido em módulos ...................................... pasta js/
-  [11] Simulador de batalha entre times (auto, stats + tipos) .......... js/battle.js
+  [11] Simulador de batalha entre times (stats + tipos, melhor dos
+       dois tipos do atacante) .......................................... js/battle.js
+  [12] CSS extraído para css/style.css ................................. css/style.css
+  [13] Fraquezas/resistências, descrição e cadeia evolutiva no modal ... js/modal.js
+  [14] Som do grito do Pokémon .......................................... js/modal.js (playCry)
+  [15] Busca ao vivo (debounce) e ordenação (nº/nome/stats) ............ js/filters.js
+  [16] Filtro de tipo com múltipla seleção (lógica E) .................. js/sidebar.js
+  [17] Exportar/importar backup (favoritos, capturados, times) ......... js/importExport.js
+  [18] Deep link (?poke=ID) e Pokémon aleatório ......................... js/main.js
+  [19] Cobertura defensiva (fraquezas compartilhadas) nos times ........ js/teams.js
+  [20] Diálogos customizados (substituem alert/confirm nativos) ........ js/dialog.js
+  [21] Cache persistente da lista completa (localStorage, TTL 7 dias) .. js/api.js
+  [22] Cards acessíveis por teclado (tabindex + Enter/Espaço) .......... js/cards.js
+  [23] Funções puras testáveis (Vitest) ................................. js/pure.js + tests/
 
-  Estrutura js/: constants, state, api, theme, tabs, sidebar, capture,
-  favorites, modal, teams, compare, battle, filters, cards, main
+  Estrutura js/: constants, pure, state, render, api, dialog, theme, tabs,
+  sidebar, capture, favorites, importExport, modal, teams, compare,
+  battle, filters, cards, main
   (scripts clássicos com defer — funciona abrindo o arquivo direto, sem servidor)
+
+  Testes: npm install && npm test (Vitest, cobre js/pure.js)
+  Lint:   npm run lint (ESLint)
 
   Autor: Leo
   Data: Junho de 2026 (implantações futuras: Setembro de 2026)

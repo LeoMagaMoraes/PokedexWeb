@@ -1,6 +1,7 @@
 /* ============================================================
    sidebar.js — barra lateral: abrir/fechar, modo rail [2],
-   construção dos filtros de geração/tipo e contadores
+   construção dos filtros de geração/tipo (múltipla seleção,
+   lógica E) e contadores
    ============================================================ */
 
 function toggleSidebar(){
@@ -28,15 +29,15 @@ function buildSidebar(){
   allG.classList.add("active"); allG.onclick=()=>setGen(null,allG); gl.appendChild(allG);
   GENS.forEach((g,i)=>{const el=makeItem(g.label,GEN_DOTS[i]||"#888",`gc-${i}`);el.onclick=()=>setGen(g,el);gl.appendChild(el);});
   const tl=document.getElementById("type-list");
-  const allT=makeItem("Todos","#888","tc-all");
-  allT.classList.add("active"); allT.onclick=()=>setType(null,allT); tl.appendChild(allT);
-  TYPES.forEach(t=>{const c=TYPE_COLORS[t]||{bg:"#888"};const el=makeItem(t.charAt(0).toUpperCase()+t.slice(1),c.bg,`tc-${t}`);el.onclick=()=>setType(t,el);tl.appendChild(el);});
+  const allT=makeItem("Todos",null,"tc-all",true);
+  allT.classList.add("active"); allT.onclick=()=>clearTypes(allT); tl.appendChild(allT);
+  TYPES.forEach(t=>{const el=makeItem(t.charAt(0).toUpperCase()+t.slice(1),null,`tc-${t}`,true);el.onclick=()=>toggleType(t,el);tl.appendChild(el);});
 }
-function makeItem(label,dotColor,countId){
+function makeItem(label,dotColor,countId,checkbox){
   const el=document.createElement("div");
   el.className="filter-item";
-  const dot=dotColor?`<span class="fi-dot" style="background:${dotColor}"></span>`:"";
-  el.innerHTML=`<div class="active-bar"></div><div class="fi-left">${dot}<span class="fi-label">${label}</span></div><span class="fi-count" id="${countId}">—</span>`;
+  const mark=checkbox?`<span class="fi-check"></span>`:(dotColor?`<span class="fi-dot" style="background:${dotColor}"></span>`:"");
+  el.innerHTML=`<div class="active-bar"></div><div class="fi-left">${mark}<span class="fi-label">${label}</span></div><span class="fi-count" id="${countId}">—</span>`;
   return el;
 }
 function updateCounts(){
@@ -47,7 +48,7 @@ function updateCounts(){
   TYPES.forEach(t=>{const e=document.getElementById(`tc-${t}`);if(e)e.textContent=base.filter(p=>p.types.includes(t)).length;});
 }
 function setGen(g,el){
-  activeGen=g;activeType=null;
+  activeGen=g;activeTypes.clear();
   document.querySelectorAll("#gen-list .filter-item").forEach(b=>b.classList.remove("active"));
   el.classList.add("active");
   document.querySelectorAll("#type-list .filter-item").forEach((b,i)=>{if(i===0)b.classList.add("active");else b.classList.remove("active");});
@@ -55,8 +56,18 @@ function setGen(g,el){
   if(showCaught){showCaught=false;updateCaughtBtn();}
   updateCounts();applyFilters();
 }
-function setType(t,el){
-  activeType=t;
+// Alterna um tipo na seleção múltipla (lógica E: precisa ter todos os selecionados)
+function toggleType(t,el){
+  if(activeTypes.has(t)){activeTypes.delete(t);el.classList.remove("active");}
+  else{activeTypes.add(t);el.classList.add("active");}
+  const allT=document.getElementById("tc-all");
+  if(allT)allT.closest(".filter-item").classList.toggle("active",activeTypes.size===0);
+  if(showFavs){showFavs=false;updateFavBtn();}
+  if(showCaught){showCaught=false;updateCaughtBtn();}
+  applyFilters();
+}
+function clearTypes(el){
+  activeTypes.clear();
   document.querySelectorAll("#type-list .filter-item").forEach(b=>b.classList.remove("active"));
   el.classList.add("active");
   if(showFavs){showFavs=false;updateFavBtn();}

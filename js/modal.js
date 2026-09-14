@@ -1,6 +1,7 @@
 /* ============================================================
    modal.js — modal de detalhes do Pokémon: abertura, navegação
-   prev/next, teclado e as formas & variações (mega, gmax, regionais)
+   prev/next, teclado, fraquezas, evolução, descrição, som do
+   grito e as formas & variações (mega, gmax, regionais)
    ============================================================ */
 
 function openModal(p){
@@ -8,7 +9,7 @@ function openModal(p){
   document.getElementById("m-num").textContent=`#${String(p.id).padStart(3,"0")}`;
   document.getElementById("m-name").textContent=p.name;
   const img=document.getElementById("m-img");img.src=p.img||sprite(p.id);img.alt=p.name;
-  document.getElementById("m-types").innerHTML=p.types.map(t=>`<span class="type-badge" style="${ts(t)};padding:4px 16px;font-size:11px">${t}</span>`).join("");
+  document.getElementById("m-types").innerHTML=renderTypeBadges(p.types,";padding:4px 16px;font-size:11px");
   document.getElementById("m-height").textContent=`${(d.height/10).toFixed(1)} m`;
   document.getElementById("m-weight").textContent=`${(d.weight/10).toFixed(1)} kg`;
   document.getElementById("m-exp").textContent=d.base_experience||"—";
@@ -19,6 +20,11 @@ function openModal(p){
     const pct=Math.min(100,Math.round((s.base_stat/255)*100));
     return`<div class="stat-row"><span class="stat-name">${s.stat.name.replace(/-/g," ")}</span><span class="stat-val">${s.base_stat}</span><div class="stat-bar"><div class="stat-fill" style="width:${pct}%;background:${col}"></div></div></div>`;
   }).join("");
+  renderWeaknesses(p.types);
+
+  const cryBtn=document.getElementById("m-cry-btn");
+  cryBtn.style.display=d.cries?.latest?"":"none";
+
   document.getElementById("m-forms-section").style.display="none";
   const fb=document.getElementById("m-forms-body");
   const fc=document.getElementById("forms-chevron");
@@ -29,8 +35,29 @@ function openModal(p){
   updateModalFavBtn();updateModalTeamBtn();updateModalCaptureBtn();
   updateModalNav(p);
   document.getElementById("modal-overlay").classList.add("open");
-  // carregar formas em background
-  loadForms(p);
+  // carregar formas, descrição e evolução em background
+  loadDetails(p);
+}
+
+// ── Fraquezas / Resistências ──
+function renderWeaknesses(types){
+  const eff=typeEffectiveness(types);
+  const entries=Object.entries(eff).filter(([,m])=>m!==1).sort((a,b)=>b[1]-a[1]);
+  const el=document.getElementById("m-weaknesses");
+  if(!entries.length){el.innerHTML='<span class="weak-none">Sem fraquezas ou resistências notáveis.</span>';return;}
+  el.innerHTML=entries.map(([t,m])=>{
+    const c=TYPE_COLORS[t]||{bg:"#888",text:"#fff"};
+    const label=m===0?"Imune":m>=4?"×4":m>1?"×2":m<=0.25?"×¼":"×½";
+    return`<span class="weak-chip" style="background:${c.bg};color:${c.text}">${t} <span class="wc-mult">${label}</span></span>`;
+  }).join("");
+}
+
+// ── Som do grito ──
+function playCry(){
+  if(!currentModalPoke)return;
+  const url=currentModalPoke.data.cries?.latest;
+  if(!url){showToast("Som não disponível para este Pokémon.");return;}
+  new Audio(url).play().catch(()=>{});
 }
 
 function updateModalNav(p){
@@ -84,107 +111,177 @@ document.addEventListener("keydown",e=>{
   }
 });
 
-/* ── Formas & variações ── */
-const formsCache={};
+/* ── Espécie: formas & variações, descrição e cadeia evolutiva ──
+   Um único fetch de /pokemon-species/ alimenta as três seções,
+   com cache por nome-base para não refazer a requisição ao reabrir. */
+const speciesCache={};
+const evoChainCache={};
 
-function formTag(name){
-  const n=name.toLowerCase();
-  if(n.includes("mega"))    return{label:"Mega",   cls:"mega"};
-  if(n.includes("gmax")||n.includes("gigantamax")) return{label:"G-Max",cls:"gmax"};
-  if(n.includes("alola"))   return{label:"Alolan", cls:"alolan"};
-  if(n.includes("galar"))   return{label:"Galarian",cls:"galarian"};
-  if(n.includes("hisui"))   return{label:"Hisuian",cls:"hisuian"};
-  if(n.includes("paldea"))  return{label:"Paldean",cls:"paldean"};
-  if(n.includes("totem")||n.includes("origin")||n.includes("sky")||n.includes("therian")||
-     n.includes("pirouette")||n.includes("resolute")||n.includes("black")||n.includes("white")||
-     n.includes("ash")||n.includes("blade")||n.includes("dusk")||n.includes("dawn")||
-     n.includes("10")||n.includes("complete")||n.includes("ultra")||n.includes("crowned")||
-     n.includes("eternamax")||n.includes("hero")||n.includes("terastal")||n.includes("roaming"))
-    return{label:"Forma",cls:"regional"};
-  return null;
-}
-
-function prettyFormName(name,baseName){
-  let n=name.replace(baseName+"-","").replace(/-/g," ").trim();
-  if(!n||n===baseName)return"Base";
-  return n.charAt(0).toUpperCase()+n.slice(1);
-}
-
-async function loadForms(p){
+async function loadDetails(p){
   const sec=document.getElementById("m-forms-section");
   const wrap=document.getElementById("m-forms");
-  sec.style.display="none";
-  wrap.innerHTML="";
+  sec.style.display="none";wrap.innerHTML="";
+  document.getElementById("m-desc-title").style.display="none";
+  document.getElementById("m-desc").style.display="none";
+  document.getElementById("m-evo-title").style.display="none";
+  document.getElementById("m-evo").style.display="none";
 
   const baseName=p.name.split("-")[0];
-  const key=baseName;
-
   try{
-    // Busca species para pegar as varieties (formas base + regionais)
-    let varieties=[];
-    if(formsCache[key]){
-      varieties=formsCache[key];
-    } else {
-      // species url a partir do data já carregado
+    let sd=speciesCache[baseName];
+    if(!sd){
       const speciesUrl=p.data.species?.url;
       if(!speciesUrl)return;
       const sr=await fetch(speciesUrl);
-      const sd=await sr.json();
-      varieties=sd.varieties||[];
-      formsCache[key]=varieties;
+      sd=await sr.json();
+      speciesCache[baseName]=sd;
     }
+    if(currentModalPoke!==p)return; // usuário já navegou para outro pokémon
 
-    // Busca também as formas do pokémon (para mega/gmax que vêm via /pokemon-form/)
-    const formUrls=p.data.forms||[];
+    renderFlavorText(sd,p);
+    await renderEvolution(sd,p);
+    if(currentModalPoke!==p)return;
+    await renderForms(sd,p,baseName);
+  }catch(err){
+    console.warn("Erro ao carregar detalhes:",err);
+  }
+}
 
-    // Monta lista de variantes: varieties + formas do próprio pokémon (não duplicar)
-    // Carrega dados de cada variety
-    const allForms=[];
+function cleanFlavorText(text){
+  return text.replace(/[\n\f\r]/g," ").replace(/\s+/g," ").trim();
+}
 
+// Usa a descrição em pt-BR/pt da PokeAPI quando existir; senão, mostra o
+// texto em inglês imediatamente e o substitui por uma tradução automática
+// assim que ela chegar (ver js/translate.js).
+async function renderFlavorText(sd,p){
+  const entries=sd.flavor_text_entries||[];
+  const ptEntry=entries.find(e=>e.language.name==="pt-br")||entries.find(e=>e.language.name==="pt");
+  const enEntry=entries.find(e=>e.language.name==="en");
+  const titleEl=document.getElementById("m-desc-title");
+  const descEl=document.getElementById("m-desc");
+
+  if(ptEntry){
+    titleEl.style.display="";
+    descEl.style.display="";
+    descEl.textContent=cleanFlavorText(ptEntry.flavor_text);
+    return;
+  }
+  if(!enEntry)return;
+
+  const enText=cleanFlavorText(enEntry.flavor_text);
+  titleEl.style.display="";
+  descEl.style.display="";
+  descEl.textContent=enText; // mostra em inglês enquanto a tradução carrega
+
+  const translated=await translateToPt(enText);
+  if(currentModalPoke!==p)return; // usuário já navegou para outro pokémon
+  if(translated)descEl.textContent=translated;
+}
+
+async function renderEvolution(sd,p){
+  const url=sd.evolution_chain?.url;
+  if(!url)return;
+  let chain=evoChainCache[url];
+  if(!chain){
+    const r=await fetch(url);
+    const cd=await r.json();
+    chain=cd.chain;
+    evoChainCache[url]=chain;
+  }
+  if(currentModalPoke!==p)return;
+
+  const stages=[];
+  (function walk(node,cond){
+    stages.push({name:node.species.name,cond});
+    (node.evolves_to||[]).forEach(next=>{
+      const detail=(next.evolution_details||[])[0];
+      let c="";
+      if(detail){
+        if(detail.min_level)c=`Nv. ${detail.min_level}`;
+        else if(detail.item)c=detail.item.name.replace(/-/g," ");
+        else if(detail.trigger?.name==="trade")c="Troca";
+        else if(detail.min_happiness)c="Amizade";
+        else c=(detail.trigger?.name||"").replace(/-/g," ");
+      }
+      walk(next,c);
+    });
+  })(chain,"");
+
+  if(stages.length<=1)return;
+  const baseName=p.name.split("-")[0];
+  const wrap=document.getElementById("m-evo");
+  document.getElementById("m-evo-title").style.display="";
+  wrap.style.display="";
+  wrap.innerHTML=stages.map((s,i)=>{
+    const target=allPokemon.find(x=>x.name===s.name);
+    const img=target?(target.img||sprite(target.id)):"";
+    const isCurrent=s.name===baseName;
+    const arrow=i>0?`<span class="evo-arrow">→${s.cond?`<div class="evo-cond">${s.cond}</div>`:""}</span>`:"";
+    return arrow+`<div class="evo-stage${isCurrent?" current":""}" data-target-id="${target?target.id:""}">
+        <img src="${img}" alt="${s.name}" onerror="this.style.visibility='hidden'"/>
+        <span>${s.name.replace(/-/g," ")}</span>
+      </div>`;
+  }).join("");
+  wrap.querySelectorAll(".evo-stage[data-target-id]").forEach(el=>{
+    const id=+el.getAttribute("data-target-id");
+    if(!id)return;
+    el.style.cursor="pointer";
+    el.addEventListener("click",()=>{
+      const target=allPokemon.find(x=>x.id===id);
+      if(target)openModal(target);
+    });
+  });
+}
+
+function formTagAndLabel(name,baseName){
+  return {tag:formTag(name),label:prettyFormName(name,baseName)};
+}
+
+async function renderForms(sd,p,baseName){
+  const sec=document.getElementById("m-forms-section");
+  const wrap=document.getElementById("m-forms");
+  const key=baseName;
+  const cacheEntry=speciesCache[`${key}__forms`];
+  let allForms;
+  if(cacheEntry){
+    allForms=cacheEntry;
+  }else{
+    const varieties=sd.varieties||[];
+    allForms=[];
     for(const v of varieties){
       try{
         const r=await fetch(v.pokemon.url);
         const d=await r.json();
         const artImg=d.sprites?.other?.["official-artwork"]?.front_default||d.sprites?.front_default;
-        const formSprite=d.sprites?.front_default;
-        allForms.push({
-          name:d.name,
-          img:artImg||formSprite,
-          types:d.types.map(t=>t.type.name),
-          isDefault:v.is_default,
-        });
-      } catch{/* skip */}
+        allForms.push({name:d.name,img:artImg,types:d.types.map(t=>t.type.name),isDefault:v.is_default});
+      }catch{/* skip */}
     }
-
-    // Se só tem a forma base, sem interesse
-    if(allForms.length<=1)return;
-
-    // Renderiza
-    wrap.innerHTML="";
-    allForms.forEach((f,idx)=>{
-      const chip=document.createElement("div");
-      chip.className="form-chip"+(f.isDefault?" active":"");
-      const tag=formTag(f.name);
-      const label=prettyFormName(f.name,baseName);
-      chip.innerHTML=`
-        <img src="${f.img||sprite(p.id)}" alt="${f.name}" onerror="this.src='${sprite(p.id)}'"/>
-        ${tag?`<span class="form-chip-tag ${tag.cls}">${tag.label}</span>`:""}
-        <span class="form-chip-label">${label}</span>`;
-      chip.onclick=()=>switchForm(f,chip,p);
-      wrap.appendChild(chip);
-    });
-
-    sec.style.display="";
-  } catch(err){
-    console.warn("Erro ao carregar formas:",err);
+    speciesCache[`${key}__forms`]=allForms;
   }
+  if(currentModalPoke!==p)return;
+  if(allForms.length<=1)return;
+
+  wrap.innerHTML="";
+  allForms.forEach(f=>{
+    const chip=document.createElement("div");
+    chip.className="form-chip"+(f.isDefault?" active":"");
+    const {tag,label}=formTagAndLabel(f.name,baseName);
+    chip.innerHTML=`
+      <img src="${f.img||sprite(p.id)}" alt="${f.name}" onerror="this.src='${sprite(p.id)}'"/>
+      ${tag?`<span class="form-chip-tag ${tag.cls}">${tag.label}</span>`:""}
+      <span class="form-chip-label">${label}</span>`;
+    chip.onclick=()=>switchForm(f,chip,p);
+    wrap.appendChild(chip);
+  });
+  sec.style.display="";
 }
 
 function switchForm(form,chip,basePoke){
-  // Atualiza imagem e nome e tipos no modal para a forma selecionada
   document.getElementById("m-img").src=form.img||sprite(basePoke.id);
   document.getElementById("m-name").textContent=form.isDefault?basePoke.name:form.name.replace(/-/g," ");
-  document.getElementById("m-types").innerHTML=form.types.map(t=>`<span class="type-badge" style="${ts(t)};padding:4px 16px;font-size:11px">${t}</span>`).join("");
+  document.getElementById("m-types").innerHTML=renderTypeBadges(form.types,";padding:4px 16px;font-size:11px");
+  renderWeaknesses(form.types);
   document.querySelectorAll(".form-chip").forEach(c=>c.classList.remove("active"));
   chip.classList.add("active");
 }

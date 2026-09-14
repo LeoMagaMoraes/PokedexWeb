@@ -18,6 +18,9 @@ function renderPage(){
     const card=document.createElement("div");
     card.className="poke-card"+(isInAnyTeam(p.id)?" in-team":"");
     card.setAttribute("data-poke-id",p.id);
+    card.tabIndex=0;
+    card.setAttribute("role","button");
+    card.setAttribute("aria-label",`Ver detalhes de ${p.name}, número ${p.id}`);
     if(staggering)card.style.animationDelay=(i*0.03)+"s"; // [7] efeito cascata
     const imgSrc=p.img||sprite(p.id);
     const isFav=favorites.has(p.id);
@@ -26,14 +29,17 @@ function renderPage(){
     const gen=genLabel(p.id);
     card.innerHTML=`
       <div class="poke-num">#${String(p.id).padStart(3,"0")}</div>
-      <img class="poke-img" src="${imgSrc}" alt="${p.name}" loading="lazy"/>
+      <img class="poke-img" src="${imgSrc}" alt="${p.name}" loading="lazy" onerror="this.onerror=null;this.src='${sprite(p.id)}'"/>
       <div class="poke-name">${p.name}</div>
       ${gen?`<div style="text-align:center;margin-bottom:5px;position:relative;z-index:1"><span class="poke-gen">${gen}</span></div>`:""}
-      <div class="type-badges">${p.types.map(t=>`<span class="type-badge" style="${ts(t)}">${t}</span>`).join("")}</div>
-      <button class="fav-btn ${isFav?"faved":""}" data-id="${p.id}" onclick="event.stopPropagation();toggleFav(${p.id})" title="${isFav?"Remover favorito":"Favoritar"}" aria-label="Favoritar">${isFav?"★":"☆"}</button>
-      <button class="add-team-btn ${inTeam?"in-team":""}" data-id="${p.id}" onclick="event.stopPropagation();quickAddToTeam(${p.id})" title="${inTeam?"No time":"Adicionar ao time"}" aria-label="Adicionar ao time">${inTeam?"✓":"＋"}</button>
-      <span class="captured-badge ${isCaught?"caught":""}" data-id="${p.id}" title="${isCaught?"Capturado":"Não capturado"}">${isCaught?"🔴":"⚪"}</span>`;
+      <div class="type-badges">${renderTypeBadges(p.types)}</div>
+      <button class="fav-btn ${isFav?"faved":""}" data-id="${p.id}" onclick="event.stopPropagation();toggleFav(${p.id})" title="${isFav?"Remover favorito":"Favoritar"}" aria-label="${isFav?`Remover ${p.name} dos favoritos`:`Favoritar ${p.name}`}">${isFav?"★":"☆"}</button>
+      <button class="add-team-btn ${inTeam?"in-team":""}" data-id="${p.id}" onclick="event.stopPropagation();quickAddToTeam(${p.id})" title="${inTeam?"No time":"Adicionar ao time"}" aria-label="${inTeam?`Remover ${p.name} do time`:`Adicionar ${p.name} ao time`}">${inTeam?"✓":"＋"}</button>
+      <span class="captured-badge ${isCaught?"caught":""}" data-id="${p.id}" title="${isCaught?"Capturado":"Não capturado"}" aria-hidden="true">${isCaught?"🔴":"⚪"}</span>`;
     card.onclick=()=>openModal(p);
+    card.addEventListener("keydown",e=>{
+      if(e.key==="Enter"||e.key===" "){e.preventDefault();openModal(p);}
+    });
     grid.appendChild(card);
   });
   page++;
@@ -68,6 +74,6 @@ function quickAddToTeam(id){
     refreshCardTeamBtns(id);
     if(currentModalPoke&&currentModalPoke.id===id)updateModalTeamBtn();
   } else {
-    alert("Todos os times estão cheios! Acesse a aba Times para gerenciar.");
+    showToast("Todos os times estão cheios! Acesse a aba Times para gerenciar.");
   }
 }

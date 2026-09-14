@@ -1,18 +1,13 @@
 /* ============================================================
    battle.js — [11] simulador de batalha entre times (automático,
-   baseado em stats + efetividade de tipos). Mostra log turno a turno.
+   baseado em stats + efetividade de tipos, considerando o melhor
+   dos dois tipos do atacante). Mostra log turno a turno.
    ============================================================ */
 
 let _battleRun=0; // invalida animações de batalhas anteriores
 
-function typeMult(atkType,defTypes){
-  let m=1;
-  const row=TYPE_CHART[atkType]||{};
-  defTypes.forEach(dt=>{ if(row[dt]!==undefined) m*=row[dt]; });
-  return m;
-}
 function openBattle(){
-  if(teams.length<2){alert("Você precisa de pelo menos 2 times para simular uma batalha.");return;}
+  if(teams.length<2){showToast("Você precisa de pelo menos 2 times para simular uma batalha.");return;}
   resetBattle();
   document.getElementById("battle-overlay").classList.add("open");
 }
@@ -54,11 +49,11 @@ function buildFighter(id){
 function runBattle(){
   const aId=+document.getElementById("battle-team-a").value;
   const bId=+document.getElementById("battle-team-b").value;
-  if(aId===bId){alert("Escolha dois times diferentes.");return;}
+  if(aId===bId){showToast("Escolha dois times diferentes.");return;}
   const tA=teams.find(t=>t.id===aId), tB=teams.find(t=>t.id===bId);
   const teamA=tA.members.filter(Boolean).map(buildFighter).filter(Boolean);
   const teamB=tB.members.filter(Boolean).map(buildFighter).filter(Boolean);
-  if(!teamA.length||!teamB.length){alert("Ambos os times precisam ter ao menos 1 Pokémon.");return;}
+  if(!teamA.length||!teamB.length){showToast("Ambos os times precisam ter ao menos 1 Pokémon.");return;}
 
   const log=[];
   let ia=0,ib=0,turn=0;
@@ -68,7 +63,8 @@ function runBattle(){
     const order = a.speed>=b.speed ? [[a,b,tA.name],[b,a,tB.name]] : [[b,a,tB.name],[a,b,tA.name]];
     for(const [atk,def,side] of order){
       if(atk.hp<=0||def.hp<=0)continue;
-      const mult=typeMult(atk.types[0],def.types);
+      // usa o melhor dos tipos do atacante contra o defensor (simula "melhor golpe disponível")
+      const {mult}=bestAttackType(atk.types,def.types);
       const rand=0.85+Math.random()*0.3;
       const dmg=Math.max(1,Math.round((atk.atk*1.5/(def.def+30))*22*mult*rand));
       def.hp-=dmg;

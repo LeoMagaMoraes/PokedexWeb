@@ -3,7 +3,9 @@
    ============================================================ */
 
 let allPokemon=[],filtered=[],cache={};
-let page=0,activeGen=null,activeType=null,searchVal="",showFavs=false,showCaught=false,currentModalPoke=null;
+let page=0,activeGen=null,searchVal="",showFavs=false,showCaught=false,currentModalPoke=null;
+let activeTypes=new Set(); // filtro de tipo — múltipla seleção, lógica E
+let sortKey="number";      // "number" | "name" | "stats-desc" | "stats-asc"
 const PER=20;
 const favorites=new Set(JSON.parse(localStorage.getItem("poke-favs")||"[]"));
 
@@ -23,5 +25,3 @@ function sprite(id){return`https://raw.githubusercontent.com/PokeAPI/sprites/mas
 
 const captured=new Set(JSON.parse(localStorage.getItem("poke-captured")||"[]"));
 function saveCaptured(){localStorage.setItem("poke-captured",JSON.stringify([...captured]));}
-function genOf(id){return GENS.find(g=>id>=g.range[0]&&id<=g.range[1]);}
-function genLabel(id){const g=genOf(id);return g?g.label.split("—")[0].trim():"";}

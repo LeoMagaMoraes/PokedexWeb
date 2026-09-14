@@ -4,7 +4,7 @@
    ============================================================ */
 
 function openComparePicker(){
-  if(compareList.length>=6){alert("Máximo de 6 Pokémons na comparação.");return;}
+  if(compareList.length>=6){showToast("Máximo de 6 Pokémons na comparação.");return;}
   pickerMode="compare";
   document.getElementById("picker-search").value="";
   renderPickerList("");
@@ -56,7 +56,11 @@ function renderCompare(){
   const rows=[];
 
   rows.push(`<tr><td class="row-label">Tipo</td>${mons.map(p=>
-    `<td>${p.types.map(t=>`<span class="type-badge" style="${ts(t)}">${t}</span>`).join(" ")}</td>`).join("")}</tr>`);
+    `<td>${renderTypeBadges(p.types)}</td>`).join("")}</tr>`);
+  rows.push(`<tr><td class="row-label">Fraquezas</td>${mons.map(p=>{
+    const weak=Object.entries(typeEffectiveness(p.types)).filter(([,m])=>m>1).map(([t])=>t);
+    return `<td>${weak.length?renderTypeBadges(weak):"—"}</td>`;
+  }).join("")}</tr>`);
   rows.push(`<tr><td class="row-label">Altura</td>${mons.map(p=>`<td>${(p.data.height/10).toFixed(1)} m</td>`).join("")}</tr>`);
   rows.push(`<tr><td class="row-label">Peso</td>${mons.map(p=>`<td>${(p.data.weight/10).toFixed(1)} kg</td>`).join("")}</tr>`);
 
