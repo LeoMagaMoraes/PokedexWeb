@@ -8,7 +8,7 @@
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 36 36'><circle cx='18' cy='18' r='17' fill='%231a1a2e' stroke='%23e63946' stroke-width='2'/><path d='M1 18h34' stroke='%23e63946' stroke-width='2'/><circle cx='18' cy='18' r='5' fill='%23e63946' stroke='%231a1a2e' stroke-width='2'/><path d='M1 18A17 17 0 0 1 35 18' fill='%23e63946' opacity='0.3'/></svg>"/>
   <link rel="preconnect" href="https://fonts.googleapis.com"/>
   <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Inter:wght@400;500;600&display=swap" rel="stylesheet"/>
-  <link rel="stylesheet" href="css/style.css"/>
+  <link rel="stylesheet" href="css/style.css?v=2"/>
 </head>
 <body class="sidebar-open">
 <div id="theme-ripple"></div>
@@ -223,26 +223,29 @@
 <!-- Notificações rápidas (substituem alert() nativo) -->
 <div id="toast-wrap" aria-live="polite"></div>
 
-<script src="js/constants.js" defer></script>
-<script src="js/pure.js" defer></script>
-<script src="js/state.js" defer></script>
-<script src="js/render.js" defer></script>
-<script src="js/api.js" defer></script>
-<script src="js/translate.js" defer></script>
-<script src="js/dialog.js" defer></script>
-<script src="js/theme.js" defer></script>
-<script src="js/tabs.js" defer></script>
-<script src="js/sidebar.js" defer></script>
-<script src="js/capture.js" defer></script>
-<script src="js/favorites.js" defer></script>
-<script src="js/importExport.js" defer></script>
-<script src="js/modal.js" defer></script>
-<script src="js/teams.js" defer></script>
-<script src="js/compare.js" defer></script>
-<script src="js/battle.js" defer></script>
-<script src="js/filters.js" defer></script>
-<script src="js/cards.js" defer></script>
-<script src="js/main.js" defer></script>
+<!-- O "?v=2" nos scripts/CSS é cache-busting: incremente esse número a cada
+     deploy com mudanças em js/ ou css/, senão navegadores/CDN podem servir
+     versões antigas em cache por até alguns minutos após o deploy. -->
+<script src="js/constants.js?v=2" defer></script>
+<script src="js/pure.js?v=2" defer></script>
+<script src="js/state.js?v=2" defer></script>
+<script src="js/render.js?v=2" defer></script>
+<script src="js/api.js?v=2" defer></script>
+<script src="js/translate.js?v=2" defer></script>
+<script src="js/dialog.js?v=2" defer></script>
+<script src="js/theme.js?v=2" defer></script>
+<script src="js/tabs.js?v=2" defer></script>
+<script src="js/sidebar.js?v=2" defer></script>
+<script src="js/capture.js?v=2" defer></script>
+<script src="js/favorites.js?v=2" defer></script>
+<script src="js/importExport.js?v=2" defer></script>
+<script src="js/modal.js?v=2" defer></script>
+<script src="js/teams.js?v=2" defer></script>
+<script src="js/compare.js?v=2" defer></script>
+<script src="js/battle.js?v=2" defer></script>
+<script src="js/filters.js?v=2" defer></script>
+<script src="js/cards.js?v=2" defer></script>
+<script src="js/main.js?v=2" defer></script>
 </body>
 </html>
 
